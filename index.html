@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TPB Hub — Portal Belajar Mahasiswa Baru Semester 1 & 2</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <!-- KaTeX CDN untuk render rumus matematika/fisika/kimia -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@0.460.0"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .katex { font-size: 1.03em; }
+
+    /* Print styling khusus Cheat Sheet 1 Halaman A4 */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body * { visibility: hidden !important; }
+      #printable-cheatsheet, #printable-cheatsheet * { visibility: visible !important; }
+      #printable-cheatsheet {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal Update CPMK & Silabus -->
+  <div id="cpmk-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Update CPMK & Silabus</h3>
+          <p id="cpmk-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Tempel teks CPMK/RPS asli dosenmu (satu poin per baris).</p>
+        </div>
+        <button onclick="closeCpmkModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Daftar CPMK (1 baris = 1 CPMK)</label>
+          <textarea id="cpmk-input" rows="4" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Silabus Pra-UTS (Pertemuan 1–7)</label>
+            <textarea id="syllabus-uts-input" rows="7" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Silabus Pra-UAS (Pertemuan 9–15)</label>
+            <textarea id="syllabus-uas-input" rows="7" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900">
+        <button onclick="resetCustomCpmk()" class="px-4 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+          Reset Default
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeCpmkModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">Batal</button>
+          <button onclick="saveCustomCpmk()" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Simpan Perubahan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Sidebar Overlay -->
+  <div id="mobile-overlay" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex">
+
+    <!-- Sidebar Navigasi -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+      <!-- Brand Logo -->
+      <div class="h-16 px-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+        <button onclick="navigateTo('dashboard')" class="flex items-center gap-3 text-left">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-base tracking-tight text-slate-900 dark:text-white leading-none">TPB Hub</h1>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">Portal Semester 1 & 2</p>
+          </div>
+        </button>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Menu Navigasi 6 Halaman -->
+      <nav id="sidebar-nav" class="flex-1 p-3.5 space-y-1 overflow-y-auto"></nav>
+
+      <!-- Footer Progress Card -->
+      <div class="p-4 border-t border-slate-100 dark:border-slate-800/80">
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-50 to-emerald-50/70 dark:from-indigo-950/50 dark:to-slate-800/70 p-3.5 border border-indigo-100 dark:border-indigo-900/50">
+          <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+            <span class="text-indigo-900 dark:text-indigo-200">Progres 140 Soal</span>
+            <span id="sidebar-progress-pct" class="text-indigo-600 dark:text-indigo-400">0%</span>
+          </div>
+          <div class="w-full h-2 bg-white dark:bg-slate-900 rounded-full overflow-hidden">
+            <div id="sidebar-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="sidebar-progress-text" class="text-[11px] text-slate-600 dark:text-slate-400 mt-2">0 dari 140 soal dikuasai</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Topbar -->
+      <header class="sticky top-0 z-30 h-16 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="topbar-title" class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white truncate">Beranda</h2>
+            <p id="topbar-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">Ringkasan belajar 10 mata kuliah TPB</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="navigateTo('calculator')" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-300 dark:hover:bg-indigo-900/60 transition">
+            <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+            Prediksi Nilai
+          </button>
+          <button onclick="toggleTheme()" title="Ganti Tema Terang/Gelap" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Page Content -->
+      <main id="app-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-16"></main>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA MASTER: 10 MATA KULIAH SEMESTER 1 & 2 (TPB)
+    // =========================================================================
+    const COURSES = [
+      {
+        id: 'matdas',
+        name: 'Matematika Dasar / Pengantar Matematika',
+        shortName: 'Matematika Dasar',
+        code: 'TPB-MAT',
+        sks: 4,
+        cluster: 'Sains Dasar',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'sigma',
+        description: 'Sistem bilangan real, fungsi, limit, kekontinuan, turunan, optimasi, serta integral tak tentu dan integral tentu.',
+        cpmk: [
+          'CPMK 1: Memahami sistem bilangan real, pertidaksamaan, nilai mutlak, serta konsep fungsi dan grafiknya.',
+          'CPMK 2: Menganalisis limit fungsi, limit trigonometri, dan kekontinuan fungsi pada suatu selang.',
+          'CPMK 3: Menerapkan turunan (aturan rantai, implisit, L’Hôpital) untuk laju perubahan dan masalah optimasi.',
+          'CPMK 4: Menghitung integral tak tentu & integral tentu menggunakan Teorema Dasar Kalkulus dan teknik substitusi.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Sistem Bilangan Real, Interval, & Pertidaksamaan',
+            'Pertemuan 2: Nilai Mutlak, Koordinat Kartesius, & Persamaan Garis',
+            'Pertemuan 3: Fungsi, Domain/Range, Komposisi, & Fungsi Trigonometri',
+            'Pertemuan 4: Pengantar Limit, Sifat Limit, & Limit Trigonometri',
+            'Pertemuan 5: Limit di Tak Hingga & Kekontinuan Fungsi',
+            'Pertemuan 6: Definisi Turunan, Aturan Turunan, & Aturan Rantai',
+            'Pertemuan 7: Turunan Tingkat Tinggi, Turunan Implisit, & Review UTS'
+          ],
+          praUas: [
+            'Pertemuan 9: Nilai Maksimum/Minimum & Teorema Nilai Rata-Rata',
+            'Pertemuan 10: Kemonotonan, Kecekungan, & Sketsa Grafik Fungsi',
+            'Pertemuan 11: Masalah Optimasi Terapan & Aturan L’Hôpital',
+            'Pertemuan 12: Anti-turunan (Integral Tak Tentu) & Notasi Sigma',
+            'Pertemuan 13: Jumlah Riemann & Integral Tentu',
+            'Pertemuan 14: Teorema Dasar Kalkulus I & II serta Teknik Substitusi',
+            'Pertemuan 15: Aplikasi Integral Tentu (Luas Daerah & Volume Putar)'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Sistem Bilangan Real & Pertidaksamaan',
+            summary: 'Untuk $a > 0$, pertidaksamaan nilai mutlak memenuhi $|x| < a \\iff -a < x < a$ dan $|x| > a \\iff x < -a$ atau $x > a$. Domain akar real $\\sqrt{g(x)}$ mensyaratkan $g(x) \\ge 0$.',
+            formulas: ['$|a + b| \\le |a| + |b|$ (Ketaksamaan Segitiga)', '$x_{1,2} = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$']
+          },
+          {
+            title: 'Limit & Kekontinuan Fungsi',
+            summary: 'Fungsi $f$ kontinu di $x = c$ apabila $f(c)$ terdefinisi, $\\lim_{x\\to c} f(x)$ ada, dan $\\lim_{x\\to c} f(x) = f(c)$.',
+            formulas: ['$\\lim_{x\\to 0}\\frac{\\sin ax}{bx} = \\frac{a}{b}$', '$\\lim_{x\\to 0}\\frac{1 - \\cos x}{x^2} = \\frac{1}{2}$']
+          },
+          {
+            title: 'Turunan, Optimasi, & Integral Tentu',
+            summary: 'Turunan menyatakan gradien garis singgung dan laju sesaat. Integral tentu menghitung luas bertanda di bawah kurva melalui Teorema Dasar Kalkulus.',
+            formulas: ['Aturan Rantai: $\\frac{dy}{dx} = \\frac{dy}{du}\\cdot\\frac{du}{dx}$', '$\\int_a^b f(x)\\,dx = F(b) - F(a)$ dengan $F\'(x) = f(x)$']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Pertidaksamaan & Nilai Mutlak', content: '$|x|<a \\iff -a<x<a$; $|x|>a \\iff x<-a \\text{ atau } x>a$.' },
+            { title: 'Limit Penting', content: '$\\lim_{x\\to 0}\\frac{\\sin ax}{bx} = \\frac{a}{b}$; $\\lim_{x\\to 0}\\frac{\\tan ax}{bx} = \\frac{a}{b}$.' },
+            { title: 'Turunan Dasar', content: '$(x^n)\'=nx^{n-1}$; $(\\sin x)\'=\\cos x$; $(\\cos x)\'=-\\sin x$; $(e^x)\'=e^x$; $(\\ln x)\'=\\frac{1}{x}$.' },
+            { title: 'Aturan Kali, Bagi, Rantai', content: '$(uv)\'=u\'v+uv\'$; $(u/v)\'=\\frac{u\'v-uv\'}{v^2}$; $[f(g(x))]\'=f\'(g(x))g\'(x)$.' }
+          ],
+          uas: [
+            { title: 'Uji Turunan', content: '$f\'(x)>0$ naik, $f\'(x)<0$ turun. $f\'\'(c)>0$ min lokal, $f\'\'(c)<0$ maks lokal.' },
+            { title: 'Aturan L’Hôpital', content: 'Untuk bentuk $\\frac{0}{0}$ atau $\\frac{\\infty}{\\infty}$: $\\lim \\frac{f(x)}{g(x)} = \\lim \\frac{f\'(x)}{g\'(x)}$.' },
+            { title: 'Integral Dasar', content: '$\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}+C$ ($n\\ne -1$); $\\int \\frac{1}{x}\\,dx = \\ln|x|+C$.' },
+            { title: 'Luas & Volume', content: '$L = \\int_a^b (y_{\\text{atas}} - y_{\\text{bawah}})\\,dx$; $V = \\pi \\int_a^b [f(x)]^2\\,dx$.' }
+          ]
+        },
+        checklist: {
+          uts: ['Pertidaksamaan kuadrat & nilai mutlak', 'Menentukan domain & range fungsi', 'Limit bentuk 0/0 dan trigonometri', 'Uji kekontinuan fungsi', 'Turunan aturan rantai & implisit'],
+          uas: ['Titik kritis, kemonotonan, & kecekungan', 'Soal cerita optimasi maks/min', 'Aturan L’Hôpital bentuk tak tentu', 'Integral substitusi & TDK', 'Luas daerah antara dua kurva']
+        }
+      },
+      {
+        id: 'fisdas',
+        name: 'Fisika Dasar / Pengantar Fisika',
+        shortName: 'Fisika Dasar',
+        code: 'TPB-FIS',
+        sks: 4,
+        cluster: 'Sains Dasar',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'atom',
+        description: 'Vektor, kinematika 1D/2D, Hukum Newton, usaha-energi, momentum, dinamika rotasi, fluida, serta termodinamika dasar.',
+        cpmk: [
+          'CPMK 1: Menerapkan operasi vektor dan kinematika gerak lurus maupun gerak parabola.',
+          'CPMK 2: Menganalisis dinamika partikel dengan Hukum Newton I, II, III, gaya gesek, dan gerak melingkar.',
+          'CPMK 3: Menggunakan kekekalan energi mekanik serta momentum-impuls pada sistem tumbukan.',
+          'CPMK 4: Memahami dinamika rotasi benda tegar, mekanika fluida, dan Hukum I–II Termodinamika.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Besaran, Satuan, Dimensi, & Operasi Vektor',
+            'Pertemuan 2: Kinematika 1D (GLB, GLBB, & Kalkulus Gerak)',
+            'Pertemuan 3: Kinematika 2D (Gerak Parabola & Melingkar)',
+            'Pertemuan 4: Hukum Newton & Diagram Benda Bebas (FBD)',
+            'Pertemuan 5: Aplikasi Hukum Newton (Gesek, Bidang Miring, Katrol)',
+            'Pertemuan 6: Usaha, Energi Kinetik, Potensial, & Kekekalan Energi',
+            'Pertemuan 7: Momentum Linear, Impuls, & Tumbukan'
+          ],
+          praUas: [
+            'Pertemuan 9: Kinematika & Dinamika Rotasi (Torsi & Momen Inersia)',
+            'Pertemuan 10: Kesetimbangan Benda Tegar & Momentum Sudut',
+            'Pertemuan 11: Elastisitas & Gerak Harmonik Sederhana',
+            'Pertemuan 12: Fluida Statis (Hidrostatis, Pascal, Archimedes)',
+            'Pertemuan 13: Fluida Dinamis (Kontinuitas & Bernoulli)',
+            'Pertemuan 14: Suhu, Kalor, & Teori Kinetik Gas Ideal',
+            'Pertemuan 15: Hukum I & II Termodinamika serta Mesin Carnot'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Kinematika & Hukum Newton',
+            summary: 'Kecepatan adalah turunan posisi $v = \\frac{dx}{dt}$ dan percepatan $a = \\frac{dv}{dt}$. Gambarlah Diagram Benda Bebas sebelum menulis $\\sum \\vec{F} = m\\vec{a}$.',
+            formulas: ['$x = x_0 + v_0 t + \\frac{1}{2}at^2$, $v^2 = v_0^2 + 2a\\Delta x$', '$f_k = \\mu_k N$, $h_{\\max} = \\frac{v_0^2 \\sin^2\\theta}{2g}$']
+          },
+          {
+            title: 'Usaha, Energi, & Momentum',
+            summary: 'Gaya konservatif menjaga total energi mekanik konstan ($K_1 + U_1 = K_2 + U_2$). Pada tumbukan tanpa gaya luar, momentum total kekal.',
+            formulas: ['$K = \\frac{1}{2}mv^2$, $U_g = mgh$', '$m_1 v_1 + m_2 v_2 = m_1 v_1\' + m_2 v_2\'$']
+          },
+          {
+            title: 'Rotasi, Fluida, & Termodinamika',
+            summary: 'Torsi $\\tau = I\\alpha$ adalah analogi rotasi dari Hukum II Newton. Hukum I Termodinamika menyatakan kekekalan energi sistem gas.',
+            formulas: ['$A_1 v_1 = A_2 v_2$, $F_A = \\rho_f g V_{\\text{celup}}$', '$\\Delta U = Q - W$, $\\eta_{\\text{Carnot}} = 1 - \\frac{T_C}{T_H}$']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Kinematika & Parabola', content: '$v=v_0+at$; $s=v_0t+\\frac{1}{2}at^2$; $R=\\frac{v_0^2\\sin 2\\theta}{g}$.' },
+            { title: 'Hukum Newton', content: '$\\sum F = ma$; $f_k = \\mu_k N$; Sentripetal $F_s = m\\frac{v^2}{R}$.' },
+            { title: 'Usaha & Energi', content: '$W = Fd\\cos\\theta$; $W_{\\text{net}} = \\Delta K$; $K_1+U_1 = K_2+U_2$.' },
+            { title: 'Momentum & Impuls', content: '$p = mv$; $I = F\\Delta t = \\Delta p$; $\\sum p_{\\text{awal}} = \\sum p_{\\text{akhir}}$.' }
+          ],
+          uas: [
+            { title: 'Rotasi Benda Tegar', content: '$\\tau = rF\\sin\\theta = I\\alpha$; Silinder pejal $I=\\frac{1}{2}mR^2$.' },
+            { title: 'Fluida Statis & Dinamis', content: '$P=P_0+\\rho gh$; $F_A=\\rho_f g V_c$; $A_1v_1=A_2v_2$.' },
+            { title: 'Bernoulli', content: '$P_1+\\frac{1}{2}\\rho v_1^2+\\rho gh_1 = P_2+\\frac{1}{2}\\rho v_2^2+\\rho gh_2$.' },
+            { title: 'Termodinamika', content: '$PV=nRT$; $\\Delta U = Q - W$; $\\eta = 1 - \\frac{T_C}{T_H}$.' }
+          ]
+        },
+        checklist: {
+          uts: ['Menguraikan vektor komponen x dan y', 'Menghitung tinggi & jarak gerak parabola', 'Diagram benda bebas bidang miring & gesek', 'Kekekalan energi mekanik', 'Tumbukan lenting & tak lenting'],
+          uas: ['Torsi & percepatan sudut katrol/silinder', 'Gaya apung Archimedes', 'Persamaan Kontinuitas & Bernoulli', 'Hukum I Termodinamika (Q, W, ΔU)', 'Efisiensi mesin kalor Carnot']
+        }
+      },
+      {
+        id: 'kimdas',
+        name: 'Kimia Dasar',
+        shortName: 'Kimia Dasar',
+        code: 'TPB-KIM',
+        sks: 3,
+        cluster: 'Sains Dasar',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'flask-conical',
+        description: 'Stoikiometri, struktur atom & ikatan kimia, termokimia, kinetika reaksi, kesetimbangan kimia, serta asam-basa dan buffer.',
+        cpmk: [
+          'CPMK 1: Menyelesaikan stoikiometri reaksi, pereaksi pembatas, dan perhitungan konsentrasi larutan.',
+          'CPMK 2: Menjelaskan bilangan kuantum, konfigurasi elektron, struktur Lewis, dan geometri VSEPR.',
+          'CPMK 3: Menerapkan kalorimetri dan Hukum Hess untuk menghitung perubahan entalpi ($\\Delta H$).',
+          'CPMK 4: Menganalisis laju reaksi, kesetimbangan ($K_c, K_p$), serta pH asam-basa dan larutan buffer.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Materi, Pengukuran, Angka Penting, & Tata Nama',
+            'Pertemuan 2: Konsep Mol, Rumus Empiris/Molekul, & Penyetaraan',
+            'Pertemuan 3: Stoikiometri Reaksi, Pereaksi Pembatas, & Rendemen',
+            'Pertemuan 4: Molaritas, Pengenceran, & Reaksi dalam Larutan',
+            'Pertemuan 5: Teori Kuantum, Bilangan Kuantum, & Konfigurasi Elektron',
+            'Pertemuan 6: Sifat Periodik Unsur & Ikatan Ionik/Kovalen',
+            'Pertemuan 7: Struktur Lewis, Teori VSEPR, & Hibridisasi'
+          ],
+          praUas: [
+            'Pertemuan 9: Gas Ideal, Hukum Dalton, & Gaya Antarmolekul',
+            'Pertemuan 10: Termokimia, Kalorimetri, & Hukum Hess',
+            'Pertemuan 11: Laju Reaksi, Orde Reaksi, & Persamaan Arrhenius',
+            'Pertemuan 12: Kesetimbangan Kimia ($K_c, K_p$) & Le Chatelier',
+            'Pertemuan 13: Konsep Asam-Basa & Perhitungan Skala pH',
+            'Pertemuan 14: Larutan Penyangga (Buffer) & Hidrolisis Garam',
+            'Pertemuan 15: Pengantar Elektrokimia (Sel Volta & Elektrolisis)'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Stoikiometri & Konsentrasi Larutan',
+            summary: 'Pereaksi pembatas adalah reaktan yang habis terlebih dahulu sehingga menentukan jumlah produk maksimum yang terbentuk.',
+            formulas: ['$n = \\frac{m}{M_r}$, $M = \\frac{n}{V(\\text{L})}$, $M_1 V_1 = M_2 V_2$']
+          },
+          {
+            title: 'Struktur Atom & Geometri Molekul',
+            summary: 'Setiap elektron memiliki 4 bilangan kuantum ($n, l, m_l, m_s$). Teori VSEPR memprediksi bentuk molekul berdasarkan tolakan pasangan elektron.',
+            formulas: ['Kode subkulit: $s(l=0), p(l=1), d(l=2), f(l=3)$', '$AX_4$ tetrahedral, $AX_3E$ piramida trigonal, $AX_2E_2$ bengkok']
+          },
+          {
+            title: 'Termokimia, Kesetimbangan, & Asam-Basa',
+            summary: 'Reaksi eksoterm melepas kalor ($\\Delta H < 0$). Larutan buffer mempertahankan pH saat ditambah sedikit asam atau basa.',
+            formulas: ['$\\Delta H^\\circ = \\sum \\Delta H^\\circ_f(\\text{produk}) - \\sum \\Delta H^\\circ_f(\\text{reaktan})$', '$K_p = K_c(RT)^{\\Delta n}$, $\\text{pH} = \\text{p}K_a + \\log\\frac{[\\text{A}^-]}{[\\text{HA}]}$']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Mol & Molaritas', content: '$n = \\frac{m}{M_r} = M\\cdot V$; Pengenceran: $M_1V_1 = M_2V_2$.' },
+            { title: 'Bilangan Kuantum', content: '$n=1,2,3...$; $l=0\\dots(n-1)$; $m_l=-l\\dots+l$; $m_s=\\pm\\frac{1}{2}$.' },
+            { title: 'VSEPR', content: '$AX_2$ linear, $AX_3$ trigonal planar, $AX_4$ tetrahedral.' }
+          ],
+          uas: [
+            { title: 'Termokimia', content: '$q = mc\\Delta T$; $\\Delta H^\\circ = \\sum \\Delta H^\\circ_f(\\text{prod}) - \\sum \\Delta H^\\circ_f(\\text{reak})$.' },
+            { title: 'Kesetimbangan', content: '$K_p = K_c(RT)^{\\Delta n}$; Tekanan naik $\\to$ geser ke koefisien gas terkecil.' },
+            { title: 'pH & Buffer', content: 'Asam lemah $[H^+]=\\sqrt{K_a M}$; Buffer $\\text{pH} = \\text{p}K_a + \\log\\frac{[\\text{A}^-]}{[\\text{HA}]}$.' }
+          ]
+        },
+        checklist: {
+          uts: ['Menentukan pereaksi pembatas & rendemen', 'Perhitungan molaritas & pengenceran', 'Menentukan 4 bilangan kuantum', 'Struktur Lewis & geometri VSEPR'],
+          uas: ['Menghitung entalpi dengan Hukum Hess', 'Menentukan orde reaksi', 'Prediksi pergeseran Le Chatelier', 'Menghitung pH asam lemah & buffer']
+        }
+      },
+      {
+        id: 'biodas',
+        name: 'Biologi Dasar',
+        shortName: 'Biologi Dasar',
+        code: 'TPB-BIO',
+        sks: 2,
+        cluster: 'Sains Dasar',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'dna',
+        description: 'Biologi sel, transpor membran, metabolisme (respirasi & fotosintesis), pembelahan sel, genetika Mendel, dogma sentral, dan ekologi.',
+        cpmk: [
+          'CPMK 1: Menjelaskan struktur & fungsi organel sel prokariotik dan eukariotik.',
+          'CPMK 2: Memahami transpor membran, kerja enzim, respirasi seluler, dan fotosintesis.',
+          'CPMK 3: Menerapkan konsep mitosis/meiosis, genetika Mendel, dan Dogma Sentral Biologi Molekuler.',
+          'CPMK 4: Menganalisis evolusi, kesetimbangan Hardy-Weinberg, serta aliran energi dalam ekosistem.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Metode Ilmiah & Makromolekul Kehidupan',
+            'Pertemuan 2: Struktur Sel Prokariotik vs Eukariotik',
+            'Pertemuan 3: Membran Plasma & Mekanisme Transpor',
+            'Pertemuan 4: Enzim & Pengantar Metabolisme',
+            'Pertemuan 5: Respirasi Seluler (Glikolisis, Krebs, RTE)',
+            'Pertemuan 6: Fotosintesis (Reaksi Terang & Siklus Calvin)',
+            'Pertemuan 7: Siklus Sel, Mitosis, & Meiosis'
+          ],
+          praUas: [
+            'Pertemuan 9: Genetika Mendel (Monohibrid & Dihibrid)',
+            'Pertemuan 10: DNA, RNA, Replikasi, Transkripsi, & Translasi',
+            'Pertemuan 11: Pengantar Bioteknologi Modern',
+            'Pertemuan 12: Evolusi, Seleksi Alam, & Spesiasi',
+            'Pertemuan 13: Keanekaragaman Hayati',
+            'Pertemuan 14: Ekologi Populasi & Komunitas',
+            'Pertemuan 15: Ekosistem, Aliran Energi, & Konservasi'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Struktur Sel & Transpor Membran',
+            summary: 'Sel prokariotik tidak memiliki membran inti. Osmosis adalah perpindahan air dari larutan hipotonik ke hipertonik melalui membran semipermeabel.',
+            formulas: ['Mitokondria $\\to$ ATP; Ribosom $\\to$ Sintesis Protein; Kloroplas $\\to$ Fotosintesis']
+          },
+          {
+            title: 'Respirasi Seluler & Fotosintesis',
+            summary: 'Glikolisis berlangsung di sitoplasma, sedangkan Siklus Krebs dan Rantai Transpor Elektron di mitokondria.',
+            formulas: ['$\\text{C}_6\\text{H}_{12}\\text{O}_6 + 6\\text{O}_2 \\rightarrow 6\\text{CO}_2 + 6\\text{H}_2\\text{O} + \\text{ATP}$']
+          },
+          {
+            title: 'Genetika & Ekologi',
+            summary: 'Dogma Sentral: $\\text{DNA} \\xrightarrow{\\text{Transkripsi}} \\text{mRNA} \\xrightarrow{\\text{Translasi}} \\text{Protein}$.',
+            formulas: ['Hardy-Weinberg: $p + q = 1, \\quad p^2 + 2pq + q^2 = 1$']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Organel Sel', content: 'Mitokondria (ATP), Ribosom (protein), Lisosom (pencernaan intrasel), Badan Golgi (sekresi).' },
+            { title: 'Respirasi Aerob', content: 'Glikolisis (sitoplasma) $\\to$ Dekarboksilasi & Krebs (matriks) $\\to$ RTE (krista).' },
+            { title: 'Mitosis vs Meiosis', content: 'Mitosis: 2 sel identik ($2n$). Meiosis: 4 gamet haploid ($n$).' }
+          ],
+          uas: [
+            { title: 'Dogma Sentral', content: 'DNA $\\to$ mRNA (Transkripsi, A-U, T-A, C-G) $\\to$ Protein (Translasi).' },
+            { title: 'Hardy-Weinberg', content: '$p + q = 1$ dan $p^2 + 2pq + q^2 = 1$.' },
+            { title: 'Aturan 10% Ekologi', content: 'Hanya ~10% energi berpindah ke tingkat trofik berikutnya.' }
+          ]
+        },
+        checklist: {
+          uts: ['Perbedaan sel prokariotik vs eukariotik', 'Difusi, osmosis, & transpor aktif', 'Tahapan respirasi & fotosintesis', 'Fase mitosis & meiosis'],
+          uas: ['Persilangan monohibrid & dihibrid', 'Transkripsi DNA ke mRNA', 'Perhitungan Hardy-Weinberg', 'Aliran energi & piramida ekologi']
+        }
+      },
+      {
+        id: 'prakkim',
+        name: 'Praktikum Kimia Dasar',
+        shortName: 'Prak. Kimia Dasar',
+        code: 'TPB-KIM-P',
+        sks: 1,
+        cluster: 'Praktikum',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'test-tubes',
+        description: 'K3 laboratorium, pengenalan alat gelas & MSDS, pembuatan larutan, pemisahan campuran, kalorimetri, titrasi asam-basa, dan kinetika.',
+        cpmk: [
+          'CPMK 1: Menerapkan K3 laboratorium, memahami simbol MSDS, dan membaca skala alat gelas presisi.',
+          'CPMK 2: Membuat larutan baku dengan labu ukur dan melakukan pemisahan campuran (filtrasi, destilasi, kromatografi).',
+          'CPMK 3: Melaksanakan titrasi asam-basa dan menentukan konsentrasi analit secara tepat.',
+          'CPMK 4: Mengukur kalor reaksi (kalorimetri) dan menganalisis faktor laju reaksi.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Asistensi, Tata Tertib, & K3 Laboratorium',
+            'Pertemuan 2: Pengenalan MSDS & Alat Gelas Presisi',
+            'Pertemuan 3: Modul 1 — Pembuatan Larutan & Pengenceran',
+            'Pertemuan 4: Modul 2 — Stoikiometri & Pereaksi Pembatas',
+            'Pertemuan 5: Modul 3 — Pemisahan & Pemurnian Campuran',
+            'Pertemuan 6: Evaluasi Data & Diskusi Laporan',
+            'Pertemuan 7: Responsi Praktikum Tengah Semester'
+          ],
+          praUas: [
+            'Pertemuan 9: Modul 4 — Kalorimetri Sederhana',
+            'Pertemuan 10: Modul 5 — Titrasi Asam-Basa',
+            'Pertemuan 11: Modul 6 — Kinetika Kimia',
+            'Pertemuan 12: Modul 7 — Kesetimbangan & Pergeseran Warna',
+            'Pertemuan 13: Modul 8 — Larutan Penyangga & pH',
+            'Pertemuan 14: Review Seluruh Modul Praktikum',
+            'Pertemuan 15: Responsi Akhir / Ujian Praktikum'
+          ]
+        },
+        chapters: [
+          {
+            title: 'K3 Lab & Alat Gelas Presisi',
+            summary: 'Selalu tuang ASAM PEKAT ke dalam AIR (bukan sebaliknya). Baca meniskus larutan bening sejajar mata pada cekungan bawah.',
+            formulas: ['Buret: titrasi presisi; Labu ukur: membuat larutan baku']
+          },
+          {
+            title: 'Titrasi, Kromatografi, & Kalorimetri',
+            summary: 'Titik akhir titrasi ditandai perubahan warna indikator (fenolftalein: bening menjadi merah muda pucat).',
+            formulas: ['$M_a V_a a = M_b V_b b$', '$R_f = \\frac{\\text{jarak noda}}{\\text{jarak eluen}}$, $q_{\\text{rxn}} = -mc\\Delta T$']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'K3 & MSDS', content: 'Jas lab, goggle, sepatu tertutup. Encerkan asam: ASAM ke AIR.' },
+            { title: 'Pemisahan', content: 'Filtrasi (padat-cair), Destilasi (titik didih), Kromatografi (kepolaran).' }
+          ],
+          uas: [
+            { title: 'Titrasi Asam-Basa', content: '$M_a V_a a = M_b V_b b$; PP berubah pada pH 8,2–10.' },
+            { title: 'Kalorimetri', content: '$q_{\\text{rxn}} = -(mc\\Delta T + C_{\\text{kal}}\\Delta T)$.' }
+          ]
+        },
+        checklist: {
+          uts: ['Simbol bahaya MSDS', 'Pembacaan meniskus buret', 'Menghitung massa untuk larutan baku', 'Prinsip destilasi & filtrasi'],
+          uas: ['Menghitung konsentrasi hasil titrasi', 'Menghitung faktor retensi Rf', 'Perhitungan kalorimetri lab', 'Analisis kesalahan praktikum']
+        }
+      },
+      {
+        id: 'prakbio',
+        name: 'Praktikum Biologi Dasar',
+        shortName: 'Prak. Biologi Dasar',
+        code: 'TPB-BIO-P',
+        sks: 1,
+        cluster: 'Praktikum',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'microscope',
+        description: 'Pengoperasian mikroskop cahaya, preparat basah sel tumbuhan & hewan, osmosis-plasmolisis, uji fotosintesis, mitosis, dan ekologi kuadran.',
+        cpmk: [
+          'CPMK 1: Mengoperasikan mikroskop cahaya majemuk dan menghitung perbesaran total.',
+          'CPMK 2: Membedakan struktur sel tumbuhan (bawang merah) dan sel hewan (epitel pipi).',
+          'CPMK 3: Mengamati osmosis, plasmolisis, deplasmolisis, dan uji fotosintesis (Ingenhousz & Sachs).',
+          'CPMK 4: Mengidentifikasi fase mitosis akar bawang dan menghitung kepadatan populasi metode kuadran.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Pengenalan Bagian & Fungsi Mikroskop',
+            'Pertemuan 2: Pembuatan Preparat Basah & Perbesaran Total',
+            'Pertemuan 3: Pengamatan Sel Tumbuhan (Bawang & Rhoeo)',
+            'Pertemuan 4: Pengamatan Sel Hewan (Epitel Pipi)',
+            'Pertemuan 5: Pengamatan Jaringan Tumbuhan',
+            'Pertemuan 6: Evaluasi Gambar Biologis & Laporan',
+            'Pertemuan 7: Responsi Tengah Semester'
+          ],
+          praUas: [
+            'Pertemuan 9: Uji Osmosis pada Jaringan Kentang',
+            'Pertemuan 10: Pengamatan Plasmolisis & Deplasmolisis',
+            'Pertemuan 11: Uji Fotosintesis (Ingenhousz & Sachs)',
+            'Pertemuan 12: Pengamatan Mitosis Ujung Akar Bawang',
+            'Pertemuan 13: Identifikasi Keanekaragaman Hayati Kampus',
+            'Pertemuan 14: Ekologi Metode Kuadran',
+            'Pertemuan 15: Responsi Akhir Praktikum'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Mikroskopi & Pengamatan Sel',
+            summary: 'Mulai fokus dari objektif lemah ($4\\times/10\\times$) dengan makrometer. Saat pindah ke $40\\times$, gunakan hanya mikrometer agar kaca preparat tidak pecah.',
+            formulas: ['$\\text{Perbesaran Total} = \\text{Okuler} \\times \\text{Objektif}$']
+          },
+          {
+            title: 'Osmosis, Plasmolisis, & Uji Fotosintesis',
+            summary: 'Plasmolisis terjadi pada larutan hipertonik. Percobaan Ingenhousz membuktikan $\\text{O}_2$, sedangkan Sachs membuktikan amilum dengan Lugol.',
+            formulas: ['$\\text{Amilum} + \\text{Lugol} \\rightarrow \\text{Biru Kehitaman}$']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Mikroskop', content: 'Total = Okuler $\\times$ Objektif. Bayangan maya, terbalik, diperbesar.' },
+            { title: 'Tumbuhan vs Hewan', content: 'Tumbuhan punya dinding sel kaku & vakuola besar; hewan tidak.' }
+          ],
+          uas: [
+            { title: 'Plasmolisis', content: 'Hipertonik $\\to$ air keluar $\\to$ membran lepas dari dinding sel.' },
+            { title: 'Fotosintesis', content: 'Ingenhousz ($\\text{O}_2$); Sachs (amilum + Lugol $\\to$ biru tua).' }
+          ]
+        },
+        checklist: {
+          uts: ['Fungsi diafragma, makrometer, mikrometer', 'Menghitung perbesaran total', 'Ciri sel bawang vs epitel pipi'],
+          uas: ['Mekanisme plasmolisis & deplasmolisis', 'Tujuan alkohol panas di uji Sachs', 'Fase mitosis & metode kuadran']
+        }
+      },
+      {
+        id: 'dtd',
+        name: 'Dasar Teknologi Digital',
+        shortName: 'Dasar Tek. Digital',
+        code: 'TPB-DTD',
+        sks: 2,
+        cluster: 'Digital & Keberlanjutan',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'cpu',
+        description: 'Sistem bilangan biner & heksadesimal, berpikir komputasional, algoritma & Python dasar, keamanan siber, serta literasi AI.',
+        cpmk: [
+          'CPMK 1: Memahami sistem bilangan biner/heksadesimal, satuan data, dan gerbang logika dasar.',
+          'CPMK 2: Menerapkan 4 pilar berpikir komputasional (dekomposisi, pola, abstraksi, algoritma).',
+          'CPMK 3: Menulis program dasar Python (percabangan, perulangan, struktur data, dan fungsi).',
+          'CPMK 4: Memahami keamanan siber (CIA Triad, phishing) dan pemanfaatan AI secara etis.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Evolusi Digital & Arsitektur Komputer',
+            'Pertemuan 2: Sistem Bilangan (Biner, Desimal, Heksadesimal) & Logika',
+            'Pertemuan 3: 4 Pilar Berpikir Komputasional',
+            'Pertemuan 4: Flowchart, Pseudocode, & Pengenalan Python',
+            'Pertemuan 5: Variabel, Tipe Data, & Operator Python',
+            'Pertemuan 6: Percabangan (if, elif, else)',
+            'Pertemuan 7: Perulangan (for, while) & Review UTS'
+          ],
+          praUas: [
+            'Pertemuan 9: List, Tuple, Dictionary, & Fungsi Python',
+            'Pertemuan 10: Pengantar Pengolahan & Visualisasi Data',
+            'Pertemuan 11: Jaringan Komputer, Internet, & Cloud',
+            'Pertemuan 12: Keamanan Siber (CIA Triad, Phishing, Enkripsi)',
+            'Pertemuan 13: Pengantar AI & Machine Learning',
+            'Pertemuan 14: Etika Digital & Verifikasi Halusinasi AI',
+            'Pertemuan 15: Mini Proyek Komputasi Sederhana'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Sistem Bilangan & Logika Digital',
+            summary: 'Komputer bekerja dalam basis 2 (bit 0 dan 1). $1\\text{ Byte} = 8\\text{ bit}$.',
+            formulas: ['$(1011)_2 = 8 + 0 + 2 + 1 = (11)_{10}$', 'Binary Search: $O(\\log_2 n)$']
+          },
+          {
+            title: 'Python Dasar, Keamanan Siber, & AI',
+            summary: '4 pilar Computational Thinking: Decomposition, Pattern Recognition, Abstraction, Algorithm. Keamanan data berpegang pada CIA Triad.',
+            formulas: ['CIA = Confidentiality + Integrity + Availability']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Pangkat 2', content: '$2^0=1, 2^1=2, 2^2=4, 2^3=8, 2^4=16, 2^5=32, 2^6=64, 2^7=128$.' },
+            { title: '4 Pilar CT', content: 'Decomposition, Pattern Recognition, Abstraction, Algorithm.' }
+          ],
+          uas: [
+            { title: 'Struktur Data Python', content: 'List `[1,2]` mutable; Tuple `(1,2)` immutable; Dict `{k:v}`.' },
+            { title: 'Siber & AI', content: 'CIA Triad; Supervised (berlabel) vs Unsupervised (tanpa label).' }
+          ]
+        },
+        checklist: {
+          uts: ['Konversi biner-desimal-heksadesimal', 'Gerbang logika AND/OR/NOT', 'Percabangan & loop Python'],
+          uas: ['List, Tuple, & Dictionary Python', 'Kompleksitas Binary Search', 'Prinsip CIA Triad & Etika AI']
+        }
+      },
+      {
+        id: 'tbs',
+        name: 'Transformasi Berkelanjutan Sumatera',
+        shortName: 'Transf. Berkelanjutan',
+        code: 'TPB-TBS',
+        sks: 2,
+        cluster: 'Digital & Keberlanjutan',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'leaf',
+        description: 'Pembangunan berkelanjutan (17 SDGs), biodiversitas & gambut Sumatera, transisi energi hijau, ekonomi sirkular, dan mitigasi bencana.',
+        cpmk: [
+          'CPMK 1: Memahami konsep Triple Bottom Line dan 17 Tujuan Pembangunan Berkelanjutan (SDGs).',
+          'CPMK 2: Mengidentifikasi ekosistem kunci Sumatera (hutan hujan, gambut, mangrove) dan satwa endemik.',
+          'CPMK 3: Menganalisis potensi energi terbarukan Sumatera (geotermal, biomassa, PLTS) dan ekonomi sirkular.',
+          'CPMK 4: Merumuskan mitigasi bencana struktural/non-struktural dan kearifan lokal Sumatera.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Konsep Pembangunan Berkelanjutan & 17 SDGs',
+            'Pertemuan 2: Karakteristik Geografis & Sosial Sumatera',
+            'Pertemuan 3: Biodiversitas, Hutan Gambut, & Mangrove',
+            'Pertemuan 4: Perubahan Iklim & Pengelolaan Lahan',
+            'Pertemuan 5: Hilirisasi Komoditas Berkelanjutan',
+            'Pertemuan 6: Konservasi Satwa Endemik Sumatera',
+            'Pertemuan 7: Review & Diskusi Kasus Pra-UTS'
+          ],
+          praUas: [
+            'Pertemuan 9: Transisi Energi Hijau (Geotermal & Biomassa)',
+            'Pertemuan 10: Ekonomi Sirkular & Limbah Agroindustri',
+            'Pertemuan 11: Kebencanaan Sumatera (Sesar Semangko, Tsunami)',
+            'Pertemuan 12: Mitigasi Struktural & Non-Struktural',
+            'Pertemuan 13: Kearifan Lokal (Smong) & Teknologi Tepat Guna',
+            'Pertemuan 14: Perancangan Gagasan Berkelanjutan',
+            'Pertemuan 15: Presentasi Proyek Akhir'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Triple Bottom Line & Ekosistem Sumatera',
+            summary: 'Pembangunan berkelanjutan menyeimbangkan Profit (Ekonomi), People (Sosial), dan Planet (Lingkungan). Lahan gambut menyimpan karbon masif yang rentan karhutla bila dikeringkan.',
+            formulas: ['Target Net Zero Emission Indonesia: tahun $2060$']
+          },
+          {
+            title: 'Energi Hijau & Mitigasi Bencana',
+            summary: 'Zona subduksi dan Sesar Semangko memicu risiko gempa sekaligus melahirkan potensi panas bumi (geotermal) terbesar di sepanjang Bukit Barisan.',
+            formulas: ['Ekonomi Sirkular: *Reduce, Reuse, Recycle, Recover*']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Triple Bottom Line', content: 'People (Sosial), Planet (Lingkungan), Profit (Ekonomi) — 17 SDGs.' },
+            { title: 'Ekosistem Sumatera', content: 'Gambut (penyimpan karbon), Mangrove (*blue carbon*), Hutan Hujan.' }
+          ],
+          uas: [
+            { title: 'Energi Hijau', content: 'Geotermal Bukit Barisan, Biogas POME sawit, PLTS, Mikrohidro.' },
+            { title: 'Mitigasi', content: 'Struktural (fisik) vs Non-struktural (edukasi, tata ruang, Smong).' }
+          ]
+        },
+        checklist: {
+          uts: ['3 pilar keberlanjutan & 17 SDGs', 'Fungsi gambut & mangrove', 'Satwa endemik Sumatera'],
+          uas: ['Potensi geotermal & biogas POME', 'Sesar Semangko & tradisi Smong', 'Target Net Zero Emission 2060']
+        }
+      },
+      {
+        id: 'azaz',
+        name: 'Azaz-Azaz Perencanaan dan Perancangan',
+        shortName: 'Azaz Perencanaan',
+        code: 'TPB-AZAZ',
+        sks: 2,
+        cluster: 'Perencanaan & Infrastruktur',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'compass',
+        description: 'Perencanaan vs perancangan, elemen & prinsip desain, antropometri, analisis tapak tropis, zonasi ruang, serta regulasi KDB/KLB.',
+        cpmk: [
+          'CPMK 1: Membedakan ruang lingkup perencanaan (planning) dan perancangan (designing).',
+          'CPMK 2: Menerapkan elemen desain (titik, garis, bidang) dan prinsip desain (irama, proporsi, skala).',
+          'CPMK 3: Melakukan analisis tapak tropis, zonasi ruang, dan pemrograman *Bubble Diagram*.',
+          'CPMK 4: Menghitung intensitas bangunan (KDB, KLB) serta menerapkan *Universal Design*.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Perencanaan vs Perancangan',
+            'Pertemuan 2: Pendekatan Perencanaan Rasional & Partisipatif',
+            'Pertemuan 3: Elemen Dasar Desain (Titik, Garis, Bidang, Volume)',
+            'Pertemuan 4: Prinsip Desain (Irama, Skala, Proporsi, Keseimbangan)',
+            'Pertemuan 5: Hubungan Bentuk & Fungsi (*Form Follows Function*)',
+            'Pertemuan 6: Antropometri & Ergonomi Ruang',
+            'Pertemuan 7: Evaluasi Konsep Pra-UTS'
+          ],
+          praUas: [
+            'Pertemuan 9: Pengantar Analisis Tapak (*Site Analysis*)',
+            'Pertemuan 10: Analisis Iklim Tropis (Matahari, Angin, Topografi)',
+            'Pertemuan 11: Regulasi Bangunan (KDB, KLB, KDH, GSB)',
+            'Pertemuan 12: Pemrograman Ruang & *Bubble Diagram*',
+            'Pertemuan 13: Zonasi (Publik, Semi-Publik, Privat) & Sirkulasi',
+            'Pertemuan 14: Desain Inklusif (*Universal Design*)',
+            'Pertemuan 15: Presentasi Konsep Perancangan'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Elemen, Prinsip Desain, & Antropometri',
+            summary: 'Titik bergerak membentuk garis, garis membentuk bidang. Antropometri mengukur dimensi tubuh manusia agar ruang nyaman dan ergonomis.',
+            formulas: ['Golden Ratio: $\\phi = \\frac{1 + \\sqrt{5}}{2} \\approx 1{,}618$']
+          },
+          {
+            title: 'Analisis Tapak & Regulasi KDB/KLB',
+            summary: 'Di iklim tropis lembap, bukaan jendela utama sebaiknya menghadap Utara–Selatan untuk meminimalkan panas matahari langsung dari Timur–Barat.',
+            formulas: ['$\\text{KDB} = \\frac{L_{\\text{dasar}}}{L_{\\text{lahan}}} \\times 100\\%$, $\\text{KLB} = \\frac{L_{\\text{total}}}{L_{\\text{lahan}}}$']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Planning vs Designing', content: 'Planning: makro/kebijakan; Designing: mikro/wujud fisik spasial.' },
+            { title: 'Prinsip Desain', content: 'Balance, Rhythm, Proportion ($\\phi\\approx 1{,}618$), Scale, Unity.' }
+          ],
+          uas: [
+            { title: 'KDB & KLB', content: '$L_{\\text{dasar}} = \\text{KDB}\\times L_{\\text{lahan}}$; $L_{\\text{total}} = \\text{KLB}\\times L_{\\text{lahan}}$.' },
+            { title: 'Zonasi & Inklusif', content: 'Publik $\\to$ Semi-Publik $\\to$ Privat. Universal Design: ramp & guiding block.' }
+          ]
+        },
+        checklist: {
+          uts: ['Perbedaan perencanaan & perancangan', 'Elemen & prinsip desain', 'Konsep antropometri & Form Follows Function'],
+          uas: ['Menghitung batas KDB & KLB', 'Orientasi bangunan iklim tropis', 'Bubble diagram & Universal Design']
+        }
+      },
+      {
+        id: 'pik',
+        name: 'Pengantar Infrastruktur dan Kewilayahan',
+        shortName: 'Infrastruktur & Wilayah',
+        code: 'TPB-PIK',
+        sks: 2,
+        cluster: 'Perencanaan & Infrastruktur',
+        cpmkStatus: 'CPMK Siap',
+        icon: 'map-pinned',
+        description: 'Konsep wilayah, infrastruktur dasar (transportasi, air, sanitasi, energi), struktur ruang kota, model gravitasi, titik henti, dan KPBU.',
+        cpmk: [
+          'CPMK 1: Membedakan tipe wilayah (homogen, nodal/fungsional, administratif).',
+          'CPMK 2: Mengidentifikasi peran infrastruktur dasar dan infrastruktur hijau (*Green Infrastructure*).',
+          'CPMK 3: Menghitung interaksi wilayah dengan Model Gravitasi dan lokasi Titik Henti (*Breaking Point*).',
+          'CPMK 4: Memahami struktur ruang kota, konsep TOD, *Smart City*, dan skema pembiayaan KPBU.'
+        ],
+        syllabus: {
+          praUts: [
+            'Pertemuan 1: Konsep Wilayah (Homogen, Nodal, Administratif)',
+            'Pertemuan 2: Klasifikasi & Siklus Hidup Infrastruktur',
+            'Pertemuan 3: Infrastruktur Transportasi & Konektivitas',
+            'Pertemuan 4: Infrastruktur Sumber Daya Air & SPAM',
+            'Pertemuan 5: Drainase Perkotaan, Sanitasi, & Persampahan',
+            'Pertemuan 6: Infrastruktur Energi & Telekomunikasi',
+            'Pertemuan 7: Evaluasi Kinerja Layanan Infrastruktur'
+          ],
+          praUas: [
+            'Pertemuan 9: Struktur Ruang Kota (Burgess, Hoyt, Harris-Ullman)',
+            'Pertemuan 10: Model Gravitasi & Titik Henti (*Breaking Point*)',
+            'Pertemuan 11: Teori Tempat Sentral & Kutub Pertumbuhan',
+            'Pertemuan 12: Konsep TOD (*Transit-Oriented Development*)',
+            'Pertemuan 13: *Smart City* & *Green Infrastructure*',
+            'Pertemuan 14: Pembiayaan Infrastruktur (APBN & KPBU/PPP)',
+            'Pertemuan 15: Studi Kasus Konektivitas Sumatera (JTTS)'
+          ]
+        },
+        chapters: [
+          {
+            title: 'Wilayah & Infrastruktur Dasar',
+            summary: 'Wilayah homogen berdasarkan kesamaan ciri, sedangkan wilayah nodal berdasarkan hubungan pusat (*core*) dan daerah belakang (*hinterland*).',
+            formulas: ['Debit Rasional Drainase: $Q = 0{,}278 \\cdot C \\cdot I \\cdot A$']
+          },
+          {
+            title: 'Model Gravitasi & Titik Henti',
+            summary: 'Interaksi dua kota berbanding lurus dengan jumlah penduduknya dan berbanding terbalik dengan kuadrat jaraknya.',
+            formulas: ['$I_{AB} = k\\frac{P_A P_B}{d_{AB}^2}$', 'Titik Henti: $D_{AB} = \\frac{d_{AB}}{1 + \\sqrt{P_A / P_B}}$ (dari kota lebih kecil $B$)']
+          }
+        ],
+        cheatSheet: {
+          uts: [
+            { title: 'Tipe Wilayah', content: 'Homogen (kesamaan ciri), Nodal (pusat-hinterland), Administratif.' },
+            { title: 'Infrastruktur Hijau', content: 'Taman hujan, bioswale, sumur resapan untuk menahan limpasan banjir.' }
+          ],
+          uas: [
+            { title: 'Gravitasi & Titik Henti', content: '$I_{AB}=k\\frac{P_A P_B}{d^2}$; $D_{AB}=\\frac{d}{1+\\sqrt{P_A/P_B}}$ (dari kota kecil).' },
+            { title: 'Struktur Kota', content: 'Burgess (Konsentris), Hoyt (Sektoral), Harris-Ullman (Inti Ganda).' }
+          ]
+        },
+        checklist: {
+          uts: ['Membedakan wilayah homogen & nodal', 'Jenis infrastruktur dasar & hijau', 'Rumus debit limpasan rasional'],
+          uas: ['Menghitung lokasi Titik Henti', 'Teori struktur ruang kota & Christaller', 'Konsep TOD, Smart City, & KPBU']
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. BANK 140 SOAL BERJENJANG (10 MATKUL × 14 SOAL: SESI 1=4, SESI 2=5, SESI 3=5)
+    // =========================================================================
+    const SESSION_BANK = {
+      matdas: [
+        { id: 'md-1', session: 1, topic: 'Nilai Mutlak', difficulty: 'Mudah', q: 'Himpunan penyelesaian dari pertidaksamaan $|2x - 1| < 5$ adalah ...', options: ['$-2 < x < 3$', '$-3 < x < 2$', '$x < -2$ atau $x > 3$', '$-2 \\le x \\le 3$'], ans: 0, hint: 'Gunakan sifat $|u| < a \\iff -a < u < a$.', steps: ['Tuliskan $-5 < 2x - 1 < 5$.', 'Tambahkan $1$ pada ketiga ruas: $-4 < 2x < 6$.', 'Bagi $2$: $-2 < x < 3$.'] },
+        { id: 'md-2', session: 1, topic: 'Domain Fungsi', difficulty: 'Mudah', q: 'Domain alami dari fungsi $f(x) = \\sqrt{3x - 6}$ adalah ...', options: ['$x > 2$', '$x \\ge 2$', '$x \\ge -2$', '$x \\le 2$'], ans: 1, hint: 'Ekspresi di dalam akar kuadrat real harus $\\ge 0$.', steps: ['Syarat akar real: $3x - 6 \\ge 0$.', '$3x \\ge 6 \\implies x \\ge 2$.'] },
+        { id: 'md-3', session: 1, topic: 'Limit Dasar', difficulty: 'Mudah', q: 'Nilai dari $\\lim_{x \\to 3} (2x^2 - 4x + 1)$ adalah ...', options: ['$5$', '$7$', '$9$', '$11$'], ans: 1, hint: 'Fungsi polinomial selalu kontinu, langsung substitusi $x = 3$.', steps: ['Substitusi $x = 3$: $2(3)^2 - 4(3) + 1$.', 'Hitung: $18 - 12 + 1 = 7$.'] },
+        { id: 'md-4', session: 1, topic: 'Turunan Dasar', difficulty: 'Mudah', q: 'Turunan pertama dari $f(x) = 4x^3 - 5x^2 + 7x - 9$ adalah ...', options: ['$12x^2 - 10x + 7$', '$12x^2 - 5x + 7$', '$4x^2 - 10x + 7$', '$12x^3 - 10x^2 + 7$'], ans: 0, hint: 'Gunakan aturan pangkat $(x^n)\' = n x^{n-1}$.', steps: ['Turunkan suku demi suku: $12x^2 - 10x + 7 - 0$.'] },
+        { id: 'md-5', session: 2, topic: 'Limit Bentuk 0/0', difficulty: 'Menengah', q: 'Hitung nilai limit $\\lim_{x \\to 2} \\frac{x^2 - 4}{x^2 - 5x + 6}$!', options: ['$-4$', '$4$', '$-2$', '$0$'], ans: 0, hint: 'Faktorkan pembilang dan penyebut untuk mencoret $(x-2)$.', steps: ['Faktorkan: $\\frac{(x-2)(x+2)}{(x-2)(x-3)} = \\frac{x+2}{x-3}$.', 'Substitusi $x=2$: $\\frac{4}{-1} = -4$.'] },
+        { id: 'md-6', session: 2, topic: 'Limit Trigonometri', difficulty: 'Menengah', q: 'Nilai dari $\\lim_{x \\to 0} \\frac{\\sin(3x)}{2x}$ adalah ...', options: ['$\\frac{2}{3}$', '$\\frac{3}{2}$', '$1$', '$3$'], ans: 1, hint: 'Gunakan rumus $\\lim_{u \\to 0} \\frac{\\sin u}{u} = 1$.', steps: ['Ubah menjadi $\\frac{3}{2}\\lim_{x\\to 0}\\frac{\\sin(3x)}{3x} = \\frac{3}{2}(1) = \\frac{3}{2}$.'] },
+        { id: 'md-7', session: 2, topic: 'Aturan Rantai', difficulty: 'Menengah', q: 'Turunan pertama dari $f(x) = (3x^2 + 1)^4$ adalah ...', options: ['$4(3x^2 + 1)^3$', '$12x(3x^2 + 1)^3$', '$24x(3x^2 + 1)^3$', '$24x^2(3x^2 + 1)^3$'], ans: 2, hint: 'Kalikan turunan fungsi luar dengan turunan fungsi dalam.', steps: ['Turunan luar: $4(3x^2+1)^3$.', 'Turunan dalam: $6x$.', 'Hasil: $24x(3x^2+1)^3$.'] },
+        { id: 'md-8', session: 2, topic: 'Aturan Hasil Kali', difficulty: 'Menengah', q: 'Turunan pertama dari $f(x) = x^2 \\sin x$ adalah ...', options: ['$2x \\cos x$', '$2x \\sin x + x^2 \\cos x$', '$2x \\sin x - x^2 \\cos x$', '$x^2 \\cos x$'], ans: 1, hint: 'Gunakan $(uv)\' = u\'v + uv\'$.', steps: ['$u=x^2 \\implies u\'=2x$, $v=\\sin x \\implies v\'=\\cos x$.', '$f\'(x) = 2x\\sin x + x^2\\cos x$.'] },
+        { id: 'md-9', session: 2, topic: 'Integral Tentu', difficulty: 'Menengah', q: 'Nilai dari $\\int_1^3 (3x^2 - 2x)\\,dx$ adalah ...', options: ['$16$', '$18$', '$20$', '$24$'], ans: 1, hint: 'Cari anti-turunannya $F(x) = x^3 - x^2$, lalu hitung $F(3)-F(1)$.', steps: ['$F(3) - F(1) = (27 - 9) - (1 - 1) = 18$.'] },
+        { id: 'md-10', session: 3, topic: 'Aturan L’Hôpital', difficulty: 'Lanjut', q: 'Dengan Aturan L’Hôpital, nilai $\\lim_{x \\to 0} \\frac{e^x - 1 - x}{x^2}$ adalah ...', options: ['$0$', '$\\frac{1}{2}$', '$1$', '$2$'], ans: 1, hint: 'Terapkan L’Hôpital dua kali karena bentuk $0/0$ muncul dua kali.', steps: ['Pertama: $\\lim_{x\\to 0}\\frac{e^x - 1}{2x}$.', 'Kedua: $\\lim_{x\\to 0}\\frac{e^x}{2} = \\frac{1}{2}$.'] },
+        { id: 'md-11', session: 3, topic: 'Turunan Implisit', difficulty: 'Lanjut', q: 'Diketahui $x^2 + y^2 = 25$. Gradien $\\frac{dy}{dx}$ di titik $(3, 4)$ adalah ...', options: ['$-\\frac{3}{4}$', '$\\frac{3}{4}$', '$-\\frac{4}{3}$', '$\\frac{4}{3}$'], ans: 0, hint: 'Turunkan kedua ruas terhadap $x$.', steps: ['$2x + 2y\\frac{dy}{dx} = 0 \\implies \\frac{dy}{dx} = -\\frac{x}{y}$.', 'Di $(3,4)$: $\\frac{dy}{dx} = -\\frac{3}{4}$.'] },
+        { id: 'md-12', session: 3, topic: 'Optimasi', difficulty: 'Lanjut', q: 'Jumlah dua bilangan positif $x$ dan $y$ adalah $20$. Nilai maksimum $P = xy$ adalah ...', options: ['$80$', '$96$', '$100$', '$120$'], ans: 2, hint: 'Substitusi $y = 20 - x$ lalu cari $P\'(x) = 0$.', steps: ['$P(x) = 20x - x^2 \\implies P\'(x) = 20 - 2x = 0 \\implies x = 10$.', '$P_{\\max} = 10 \\times 10 = 100$.'] },
+        { id: 'md-13', session: 3, topic: 'Integral Substitusi', difficulty: 'Lanjut', q: 'Hitung nilai $\\int_0^1 2x(x^2 + 1)^2\\,dx$!', options: ['$\\frac{5}{3}$', '$\\frac{7}{3}$', '$\\frac{8}{3}$', '$3$'], ans: 1, hint: 'Misalkan $u = x^2 + 1$ sehingga $du = 2x\\,dx$.', steps: ['Batas baru: $u=1$ sampai $u=2$.', '$\\int_1^2 u^2\\,du = \\left[\\frac{1}{3}u^3\\right]_1^2 = \\frac{8}{3} - \\frac{1}{3} = \\frac{7}{3}$.'] },
+        { id: 'md-14', session: 3, topic: 'Luas Daerah', difficulty: 'Lanjut', q: 'Luas daerah yang dibatasi kurva $y = x^2$ dan garis $y = x$ pada kuadran I adalah ...', options: ['$\\frac{1}{6}$', '$\\frac{1}{3}$', '$\\frac{1}{2}$', '$\\frac{2}{3}$'], ans: 0, hint: 'Integralkan $(x - x^2)$ dari $0$ sampai $1$.', steps: ['Titik potong: $x = 0$ dan $x = 1$.', '$L = \\int_0^1 (x - x^2)\\,dx = \\frac{1}{2} - \\frac{1}{3} = \\frac{1}{6}$.'] }
+      ],
+      fisdas: [
+        { id: 'fd-1', session: 1, topic: 'Kinematika GLBB', difficulty: 'Mudah', q: 'Benda bergerak dari diam dengan percepatan tetap $2\\text{ m/s}^2$. Jarak tempuh setelah $5\\text{ s}$ adalah ...', options: ['$10\\text{ m}$', '$20\\text{ m}$', '$25\\text{ m}$', '$50\\text{ m}$'], ans: 2, hint: 'Gunakan $s = v_0 t + \\frac{1}{2}at^2$.', steps: ['$s = 0 + \\frac{1}{2}(2)(5^2) = 25\\text{ m}$.'] },
+        { id: 'fd-2', session: 1, topic: 'Hukum II Newton', difficulty: 'Mudah', q: 'Gaya resultan $20\\text{ N}$ bekerja pada benda bermassa $4\\text{ kg}$. Percepatannya adalah ...', options: ['$4\\text{ m/s}^2$', '$5\\text{ m/s}^2$', '$16\\text{ m/s}^2$', '$80\\text{ m/s}^2$'], ans: 1, hint: 'Gunakan $a = \\frac{\\sum F}{m}$.', steps: ['$a = \\frac{20}{4} = 5\\text{ m/s}^2$.'] },
+        { id: 'fd-3', session: 1, topic: 'Energi Kinetik', difficulty: 'Mudah', q: 'Benda $3\\text{ kg}$ bergerak dengan kelajuan $4\\text{ m/s}$. Energi kinetiknya adalah ...', options: ['$12\\text{ J}$', '$24\\text{ J}$', '$36\\text{ J}$', '$48\\text{ J}$'], ans: 1, hint: 'Gunakan $K = \\frac{1}{2}mv^2$.', steps: ['$K = \\frac{1}{2}(3)(16) = 24\\text{ J}$.'] },
+        { id: 'fd-4', session: 1, topic: 'Vektor', difficulty: 'Mudah', q: 'Dua gaya saling tegak lurus $F_x = 6\\text{ N}$ dan $F_y = 8\\text{ N}$. Resultannya adalah ...', options: ['$10\\text{ N}$', '$12\\text{ N}$', '$14\\text{ N}$', '$48\\text{ N}$'], ans: 0, hint: 'Gunakan Pythagoras $F = \\sqrt{F_x^2 + F_y^2}$.', steps: ['$F = \\sqrt{36 + 64} = 10\\text{ N}$.'] },
+        { id: 'fd-5', session: 2, topic: 'Gaya Gesek', difficulty: 'Menengah', q: 'Balok $4\\text{ kg}$ ditarik mendatar $28\\text{ N}$ di lantai kasar ($\\mu_k = 0{,}2$, $g = 10\\text{ m/s}^2$). Percepatannya adalah ...', options: ['$4\\text{ m/s}^2$', '$5\\text{ m/s}^2$', '$7\\text{ m/s}^2$', '$9\\text{ m/s}^2$'], ans: 1, hint: 'Hitung $f_k = \\mu_k mg$, lalu $\\sum F = ma$.', steps: ['$f_k = 0{,}2(40) = 8\\text{ N}$.', '$a = \\frac{28 - 8}{4} = 5\\text{ m/s}^2$.'] },
+        { id: 'fd-6', session: 2, topic: 'Kekekalan Energi', difficulty: 'Menengah', q: 'Bola $2\\text{ kg}$ dilepas dari ketinggian $5\\text{ m}$ ($g = 10\\text{ m/s}^2$). Kelajuan tepat sebelum menyentuh tanah adalah ...', options: ['$5\\text{ m/s}$', '$10\\text{ m/s}$', '$15\\text{ m/s}$', '$20\\text{ m/s}$'], ans: 1, hint: 'Gunakan $v = \\sqrt{2gh}$.', steps: ['$v = \\sqrt{2(10)(5)} = \\sqrt{100} = 10\\text{ m/s}$.'] },
+        { id: 'fd-7', session: 2, topic: 'Gerak Parabola', difficulty: 'Menengah', q: 'Peluru ditembakkan dengan $v_0 = 20\\text{ m/s}$ dan sudut $30^\\circ$ ($g = 10\\text{ m/s}^2$). Tinggi maksimumnya adalah ...', options: ['$5\\text{ m}$', '$10\\text{ m}$', '$15\\text{ m}$', '$20\\text{ m}$'], ans: 0, hint: 'Gunakan $h_{\\max} = \\frac{v_0^2 \\sin^2\\theta}{2g}$.', steps: ['$h_{\\max} = \\frac{400 \\times 0{,}25}{20} = 5\\text{ m}$.'] },
+        { id: 'fd-8', session: 2, topic: 'Kontinuitas Fluida', difficulty: 'Menengah', q: 'Air mengalir dari pipa $A_1 = 4\\text{ cm}^2$ ($v_1 = 2\\text{ m/s}$) ke $A_2 = 2\\text{ cm}^2$. Kelajuan $v_2$ adalah ...', options: ['$1\\text{ m/s}$', '$2\\text{ m/s}$', '$4\\text{ m/s}$', '$8\\text{ m/s}$'], ans: 2, hint: 'Gunakan $A_1 v_1 = A_2 v_2$.', steps: ['$4(2) = 2 v_2 \\implies v_2 = 4\\text{ m/s}$.'] },
+        { id: 'fd-9', session: 2, topic: 'Hukum I Termodinamika', difficulty: 'Menengah', q: 'Gas menyerap kalor $500\\text{ J}$ dan melakukan usaha $200\\text{ J}$. Perubahan energi dalamnya ($\\Delta U$) adalah ...', options: ['$300\\text{ J}$', '$700\\text{ J}$', '$-300\\text{ J}$', '$200\\text{ J}$'], ans: 0, hint: 'Gunakan $\\Delta U = Q - W$.', steps: ['$\\Delta U = 500 - 200 = 300\\text{ J}$.'] },
+        { id: 'fd-10', session: 3, topic: 'Tumbukan Tak Lenting', difficulty: 'Lanjut', q: 'Balok A ($2\\text{ kg}, 6\\text{ m/s}$) menumbuk balok B ($4\\text{ kg}$, diam) lalu menempel bersama. Kecepatan gabungannya adalah ...', options: ['$1\\text{ m/s}$', '$2\\text{ m/s}$', '$3\\text{ m/s}$', '$4\\text{ m/s}$'], ans: 1, hint: 'Kekekalan momentum: $m_A v_A = (m_A + m_B)v\'$.', steps: ['$2(6) = 6v\' \\implies v\' = 2\\text{ m/s}$.'] },
+        { id: 'fd-11', session: 3, topic: 'Dinamika Rotasi', difficulty: 'Lanjut', q: 'Silinder pejal ($I = \\frac{1}{2}mR^2$, $m=4\\text{ kg}, R=0{,}5\\text{ m}$) diberi gaya tangensial $10\\text{ N}$. Percepatan sudutnya adalah ...', options: ['$5\\text{ rad/s}^2$', '$10\\text{ rad/s}^2$', '$15\\text{ rad/s}^2$', '$20\\text{ rad/s}^2$'], ans: 1, hint: 'Gunakan $\\tau = FR = I\\alpha$.', steps: ['$I = 0{,}5\\text{ kg}\\cdot\\text{m}^2$, $\\tau = 5\\text{ N}\\cdot\\text{m} \\implies \\alpha = 10\\text{ rad/s}^2$.'] },
+        { id: 'fd-12', session: 3, topic: 'Archimedes', difficulty: 'Lanjut', q: 'Benda bervolume $2\\times 10^{-3}\\text{ m}^3$ tercelup penuh di air ($\\rho=1000\\text{ kg/m}^3, g=10$). Gaya apungnya adalah ...', options: ['$10\\text{ N}$', '$20\\text{ N}$', '$40\\text{ N}$', '$200\\text{ N}$'], ans: 1, hint: 'Gunakan $F_A = \\rho_f g V_c$.', steps: ['$F_A = 1000 \\times 10 \\times 2\\times 10^{-3} = 20\\text{ N}$.'] },
+        { id: 'fd-13', session: 3, topic: 'Mesin Carnot', difficulty: 'Lanjut', q: 'Mesin Carnot bekerja antara $T_H = 600\\text{ K}$ dan $T_C = 300\\text{ K}$. Efisiensi maksimumnya adalah ...', options: ['$25\\%$', '$40\\%$', '$50\\%$', '$75\\%$'], ans: 2, hint: 'Gunakan $\\eta = (1 - T_C/T_H)\\times 100\\%$.', steps: ['$\\eta = (1 - 300/600)\\times 100\\% = 50\\%$.'] },
+        { id: 'fd-14', session: 3, topic: 'Kalkulus Gerak', difficulty: 'Lanjut', q: 'Posisi partikel $x(t) = 2t^3 - 3t^2 + 4$. Percepatan partikel saat $t = 2\\text{ s}$ adalah ...', options: ['$12\\text{ m/s}^2$', '$18\\text{ m/s}^2$', '$24\\text{ m/s}^2$', '$30\\text{ m/s}^2$'], ans: 1, hint: 'Turunkan $x(t)$ dua kali terhadap $t$.', steps: ['$v(t) = 6t^2 - 6t$, $a(t) = 12t - 6$.', '$a(2) = 12(2) - 6 = 18\\text{ m/s}^2$.'] }
+      ],
+      kimdas: [
+        { id: 'kd-1', session: 1, topic: 'Konsep Mol', difficulty: 'Mudah', q: 'Jumlah mol dari $18\\text{ gram}$ air ($\\text{H}_2\\text{O}, M_r=18$) adalah ...', options: ['$0{,}5\\text{ mol}$', '$1{,}0\\text{ mol}$', '$2{,}0\\text{ mol}$', '$18\\text{ mol}$'], ans: 1, hint: 'Gunakan $n = m/M_r$.', steps: ['$n = 18 / 18 = 1{,}0\\text{ mol}$.'] },
+        { id: 'kd-2', session: 1, topic: 'Molaritas', difficulty: 'Mudah', q: 'Jika $0{,}5\\text{ mol NaCl}$ dilarutkan hingga $250\\text{ mL}$, molaritasnya adalah ...', options: ['$0{,}5\\text{ M}$', '$1{,}0\\text{ M}$', '$2{,}0\\text{ M}$', '$4{,}0\\text{ M}$'], ans: 2, hint: 'Ubah $250\\text{ mL} = 0{,}25\\text{ L}$.', steps: ['$M = 0{,}5 / 0{,}25 = 2{,}0\\text{ M}$.'] },
+        { id: 'kd-3', session: 1, topic: 'Termokimia', difficulty: 'Mudah', q: 'Reaksi yang melepaskan kalor ke lingkungan memiliki nilai perubahan entalpi ...', options: ['$\\Delta H > 0$', '$\\Delta H < 0$ (eksoterm)', '$\\Delta H = 0$', '$\\Delta H > 1$'], ans: 1, hint: 'Eksoterm = melepas kalor.', steps: ['Entalpi sistem turun sehingga $\\Delta H < 0$.'] },
+        { id: 'kd-4', session: 1, topic: 'pH Asam Kuat', difficulty: 'Mudah', q: 'Nilai pH larutan $\\text{HCl } 0{,}01\\text{ M}$ adalah ...', options: ['$1$', '$2$', '$12$', '$13$'], ans: 1, hint: '$[\\text{H}^+] = 10^{-2}\\text{ M}$.', steps: ['$\\text{pH} = -\\log(10^{-2}) = 2$.'] },
+        { id: 'kd-5', session: 2, topic: 'Pengenceran', difficulty: 'Menengah', q: 'Volume $\\text{HCl } 2\\text{ M}$ yang diperlukan untuk membuat $500\\text{ mL HCl } 0{,}4\\text{ M}$ adalah ...', options: ['$50\\text{ mL}$', '$100\\text{ mL}$', '$200\\text{ mL}$', '$250\\text{ mL}$'], ans: 1, hint: 'Gunakan $M_1 V_1 = M_2 V_2$.', steps: ['$2 V_1 = 0{,}4(500) = 200 \\implies V_1 = 100\\text{ mL}$.'] },
+        { id: 'kd-6', session: 2, topic: 'VSEPR', difficulty: 'Menengah', q: 'Bentuk molekul metana ($\\text{CH}_4$, tipe $AX_4$) menurut VSEPR adalah ...', options: ['Linear', 'Trigonal planar', 'Tetrahedral', 'Piramida trigonal'], ans: 2, hint: '4 pasangan ikatan dan 0 pasangan bebas.', steps: ['Tipe $AX_4$ memiliki geometri tetrahedral.'] },
+        { id: 'kd-7', session: 2, topic: 'Bilangan Kuantum', difficulty: 'Menengah', q: 'Subkulit $3d$ memiliki nilai $(n, l)$ berturut-turut ...', options: ['$n=3, l=1$', '$n=3, l=2$', '$n=3, l=3$', '$n=2, l=2$'], ans: 1, hint: '$s=0, p=1, d=2, f=3$.', steps: ['Kulit 3 $\\implies n=3$, subkulit $d \\implies l=2$.'] },
+        { id: 'kd-8', session: 2, topic: 'pH Asam Lemah', difficulty: 'Menengah', q: 'pH larutan $\\text{CH}_3\\text{COOH } 0{,}1\\text{ M}$ ($K_a = 10^{-5}$) adalah ...', options: ['$2$', '$3$', '$4$', '$5$'], ans: 1, hint: '$[\\text{H}^+] = \\sqrt{K_a M_a}$.', steps: ['$[\\text{H}^+] = \\sqrt{10^{-6}} = 10^{-3} \\implies \\text{pH} = 3$.'] },
+        { id: 'kd-9', session: 2, topic: 'Le Chatelier', difficulty: 'Menengah', q: 'Pada $\\text{N}_2(g) + 3\\text{H}_2(g) \\rightleftharpoons 2\\text{NH}_3(g)$, jika tekanan diperbesar kesetimbangan bergeser ke ...', options: ['Kanan (produk)', 'Kiri (reaktan)', 'Tidak bergeser', 'Berhenti'], ans: 0, hint: 'Tekanan naik $\\to$ jumlah koefisien gas terkecil.', steps: ['Kiri = 4 mol gas, kanan = 2 mol gas $\\implies$ geser ke kanan.'] },
+        { id: 'kd-10', session: 3, topic: 'Pereaksi Pembatas', difficulty: 'Lanjut', q: 'Pada $2\\text{H}_2 + \\text{O}_2 \\to 2\\text{H}_2\\text{O}$, jika $3\\text{ mol H}_2$ bereaksi dengan $2\\text{ mol O}_2$, $\\text{H}_2\\text{O}$ maksimum yang terbentuk adalah ...', options: ['$2\\text{ mol}$', '$3\\text{ mol}$', '$4\\text{ mol}$', '$5\\text{ mol}$'], ans: 1, hint: 'Cek rasio mol/koefisien terkecil.', steps: ['$\\text{H}_2$ pembatas ($3/2 < 2/1$). Mol $\\text{H}_2\\text{O} = 3\\text{ mol}$.'] },
+        { id: 'kd-11', session: 3, topic: 'Larutan Buffer', difficulty: 'Lanjut', q: 'Buffer berisi $0{,}2\\text{ M HA}$ ($\\text{p}K_a = 4{,}74$) dan $0{,}2\\text{ M A}^-$. Nilai pH-nya adalah ...', options: ['$3{,}74$', '$4{,}74$', '$5{,}74$', '$7{,}00$'], ans: 1, hint: 'Henderson-Hasselbalch: $\\text{pH} = \\text{p}K_a + \\log([\\text{A}^-]/[\\text{HA}])$.', steps: ['$\\log(0{,}2/0{,}2) = \\log 1 = 0 \\implies \\text{pH} = 4{,}74$.'] },
+        { id: 'kd-12', session: 3, topic: 'Hukum Hess', difficulty: 'Lanjut', q: 'Jika $\\Delta H^\\circ_f\\,\\text{CO}_2 = -394\\text{ kJ}$ dan $\\text{CO} = -111\\text{ kJ}$, maka $\\Delta H^\\circ$ untuk $\\text{CO} + \\frac{1}{2}\\text{O}_2 \\to \\text{CO}_2$ adalah ...', options: ['$-505\\text{ kJ}$', '$-283\\text{ kJ}$', '$+283\\text{ kJ}$', '$-111\\text{ kJ}$'], ans: 1, hint: 'Produk dikurangi reaktan.', steps: ['$(-394) - (-111 + 0) = -283\\text{ kJ}$.'] },
+        { id: 'kd-13', session: 3, topic: 'Kp dan Kc', difficulty: 'Lanjut', q: 'Untuk $\\text{A}(g) + \\text{B}(g) \\rightleftharpoons 2\\text{C}(g)$, hubungan $K_p$ dan $K_c$ adalah ...', options: ['$K_p = K_c$', '$K_p = K_c(RT)$', '$K_p = K_c(RT)^2$', '$K_p = K_c/RT$'], ans: 0, hint: 'Hitung $\\Delta n$.', steps: ['$\\Delta n = 2 - (1+1) = 0 \\implies K_p = K_c(RT)^0 = K_c$.'] },
+        { id: 'kd-14', session: 3, topic: 'Orde Reaksi', difficulty: 'Lanjut', q: 'Ketika $[A]$ dinaikkan $2\\times$ lipat, laju reaksi naik $4\\times$ lipat. Orde reaksi terhadap $A$ adalah ...', options: ['$0$', '$1$', '$2$', '$4$'], ans: 2, hint: '$2^x = 4$.', steps: ['$2^x = 4 \\implies x = 2$.'] }
+      ],
+      biodas: [
+        { id: 'bd-1', session: 1, topic: 'Organel Sel', difficulty: 'Mudah', q: 'Organel sel eukariotik yang berperan utama menghasilkan ATP melalui respirasi aerob adalah ...', options: ['Ribosom', 'Lisosom', 'Mitokondria', 'Badan Golgi'], ans: 2, hint: 'Powerhouse of the cell.', steps: ['Mitokondria memproduksi sebagian besar ATP sel.'] },
+        { id: 'bd-2', session: 1, topic: 'Sel Prokariotik', difficulty: 'Mudah', q: 'Ciri utama sel prokariotik dibandingkan eukariotik adalah ...', options: ['Memiliki mitokondria', 'Tidak memiliki membran inti sel', 'Tidak memiliki ribosom', 'Tidak memiliki DNA'], ans: 1, hint: 'Pro-karyon = sebelum inti bermembran.', steps: ['DNA prokariotik berada di nukleoid tanpa membran inti.'] },
+        { id: 'bd-3', session: 1, topic: 'Respirasi Seluler', difficulty: 'Mudah', q: 'Tahap awal respirasi seluler di sitoplasma yang menghasilkan 2 piruvat adalah ...', options: ['Glikolisis', 'Siklus Krebs', 'Siklus Calvin', 'RTE'], ans: 0, hint: 'Pemecahan glukosa 6C menjadi dua 3C.', steps: ['Glikolisis terjadi di sitoplasma tanpa butuh $\\text{O}_2$.'] },
+        { id: 'bd-4', session: 1, topic: 'Dogma Sentral', difficulty: 'Mudah', q: 'Pembentukan mRNA dari cetakan DNA di nukleus disebut ...', options: ['Replikasi', 'Transkripsi', 'Translasi', 'Mutasi'], ans: 1, hint: 'Menyalin kode DNA menjadi mRNA.', steps: ['Transkripsi = DNA $\\to$ mRNA.'] },
+        { id: 'bd-5', session: 2, topic: 'Transpor Membran', difficulty: 'Menengah', q: 'Perpindahan air melintasi membran semipermeabel dari hipotonik ke hipertonik disebut ...', options: ['Difusi terfasilitasi', 'Osmosis', 'Transpor aktif', 'Endositosis'], ans: 1, hint: 'Khusus perpindahan pelarut air.', steps: ['Osmosis adalah difusi air mengikuti gradien potensial air.'] },
+        { id: 'bd-6', session: 2, topic: 'Fotosintesis', difficulty: 'Menengah', q: 'Reaksi terang fotosintesis berlangsung di bagian kloroplas bernama ...', options: ['Stroma', 'Membran tilakoid', 'Matriks', 'Sitosol'], ans: 1, hint: 'Tempat pigmen klorofil tersusun.', steps: ['Reaksi terang di membran tilakoid; Siklus Calvin di stroma.'] },
+        { id: 'bd-7', session: 2, topic: 'Pembelahan Sel', difficulty: 'Menengah', q: 'Perbedaan hasil akhir mitosis dan meiosis adalah ...', options: ['Mitosis 4 sel haploid', 'Meiosis 2 sel diploid', 'Mitosis 2 sel identik ($2n$), meiosis 4 gamet haploid ($n$)', 'Keduanya 2 sel haploid'], ans: 2, hint: 'Mitosis untuk pertumbuhan, meiosis untuk gamet.', steps: ['Mitosis menghasilkan 2 sel $2n$; meiosis menghasilkan 4 sel $n$.'] },
+        { id: 'bd-8', session: 2, topic: 'Genetika Mendel', difficulty: 'Menengah', q: 'Persilangan monohibrid $Tt \\times Tt$ (dominan penuh) menghasilkan fenotipe dominan sebesar ...', options: ['$25\\%$', '$50\\%$', '$75\\%$', '$100\\%$'], ans: 2, hint: 'Genotipe: $TT, Tt, Tt, tt$.', steps: ['3 dari 4 bagian berfenotipe dominan $= 75\\%$.'] },
+        { id: 'bd-9', session: 2, topic: 'Enzim', difficulty: 'Menengah', q: 'Enzim mempercepat laju reaksi biokimia dengan cara ...', options: ['Menaikkan suhu sel', 'Menurunkan energi aktivasi ($E_a$)', 'Mengubah kesetimbangan', 'Menjadi produk'], ans: 1, hint: 'Sifat katalisator.', steps: ['Enzim menurunkan $E_a$ tanpa ikut habis bereaksi.'] },
+        { id: 'bd-10', session: 3, topic: 'Hardy-Weinberg', difficulty: 'Lanjut', q: 'Jika $q = 0{,}2$ dalam populasi setimbang Hardy-Weinberg, frekuensi heterozigot ($2pq$) adalah ...', options: ['$0{,}16$', '$0{,}32$', '$0{,}64$', '$0{,}80$'], ans: 1, hint: '$p = 1 - q = 0{,}8$.', steps: ['$2pq = 2(0{,}8)(0{,}2) = 0{,}32$.'] },
+        { id: 'bd-11', session: 3, topic: 'Transkripsi RNA', difficulty: 'Lanjut', q: 'Jika DNA cetakan $3\'-\\text{TAC GGA}-5\'$, maka mRNA hasil transkripsinya adalah ...', options: ['$5\'-\\text{ATG CCT}-3\'$', '$5\'-\\text{AUG CCU}-3\'$', '$5\'-\\text{UAC GGA}-3\'$', '$3\'-\\text{AUG CCU}-5\'$'], ans: 1, hint: 'Di RNA, A berpasangan dengan U.', steps: ['Komplemen T-A-C G-G-A adalah $5\'-\\text{AUG CCU}-3\'$.'] },
+        { id: 'bd-12', session: 3, topic: 'Ekologi Energi', difficulty: 'Lanjut', q: 'Jika produsen punya $10.000\\text{ kkal}$, energi bagi konsumen sekunder (aturan $10\\%$) adalah ...', options: ['$1.000\\text{ kkal}$', '$100\\text{ kkal}$', '$10\\text{ kkal}$', '$500\\text{ kkal}$'], ans: 1, hint: 'Dua kali perpindahan 10%.', steps: ['Primer = $1.000\\text{ kkal}$, Sekunder = $100\\text{ kkal}$.'] },
+        { id: 'bd-13', session: 3, topic: 'Dihibrid Mendel', difficulty: 'Lanjut', q: 'Pada persilangan $AaBb \\times AaBb$, peluang keturunan $aabb$ adalah ...', options: ['$\\frac{1}{4}$', '$\\frac{1}{8}$', '$\\frac{1}{16}$', '$\\frac{3}{16}$'], ans: 2, hint: 'Kalikan peluang $aa$ dan $bb$.', steps: ['$\\frac{1}{4} \\times \\frac{1}{4} = \\frac{1}{16}$.'] },
+        { id: 'bd-14', session: 3, topic: 'Spesiasi', difficulty: 'Lanjut', q: 'Terbentuknya spesies baru akibat isolasi geografis disebut spesiasi ...', options: ['Simpatrik', 'Alopatrik', 'Konvergen', 'Artifisial'], ans: 1, hint: 'Alo- = beda tempat.', steps: ['Isolasi geografis memicu spesiasi alopatrik.'] }
+      ],
+      prakkim: [
+        { id: 'pk-1', session: 1, topic: 'Alat Gelas', difficulty: 'Mudah', q: 'Alat gelas paling presisi untuk meneteskan titran saat titrasi adalah ...', options: ['Gelas kimia', 'Erlenmeyer', 'Buret', 'Gelas ukur'], ans: 2, hint: 'Memiliki kran pengatur tetesan.', steps: ['Buret mengukur volume titran hingga ketelitian $0{,}05\\text{ mL}$.'] },
+        { id: 'pk-2', session: 1, topic: 'K3 Lab', difficulty: 'Mudah', q: 'Prosedur K3 benar saat mengencerkan $\\text{H}_2\\text{SO}_4$ pekat adalah ...', options: ['Air ke asam pekat', 'Asam pekat perlahan ke dalam air', 'Dicampur lalu dipanaskan', 'Ditutup rapat'], ans: 1, hint: 'Acid into Water.', steps: ['Menuang asam ke air mencegah percikan eksoterm.'] },
+        { id: 'pk-3', session: 1, topic: 'Meniskus', difficulty: 'Mudah', q: 'Pembacaan skala volume larutan bening yang benar pada buret adalah ...', options: ['Dari atas', 'Sejajar mata pada cekungan bawah meniskus', 'Dari bawah', 'Miring $45^\\circ$'], ans: 1, hint: 'Cegah kesalahan paralaks.', steps: ['Mata sejajar dasar cekungan meniskus.'] },
+        { id: 'pk-4', session: 1, topic: 'Indikator PP', difficulty: 'Mudah', q: 'Indikator fenolftalein berubah warna pada titik akhir titrasi asam oleh NaOH dari bening menjadi ...', options: ['Biru tua', 'Kuning', 'Merah muda pucat', 'Hijau'], ans: 2, hint: 'Trayek pH 8,2–10.', steps: ['PP berubah menjadi merah muda pucat di suasana basa.'] },
+        { id: 'pk-5', session: 2, topic: 'Titrasi', difficulty: 'Menengah', q: '$25\\text{ mL HCl}$ dititrasi tepat oleh $20\\text{ mL NaOH } 0{,}1\\text{ M}$. Molaritas HCl adalah ...', options: ['$0{,}05\\text{ M}$', '$0{,}08\\text{ M}$', '$0{,}10\\text{ M}$', '$0{,}125\\text{ M}$'], ans: 1, hint: '$M_a V_a = M_b V_b$.', steps: ['$M_a = (0{,}1 \\times 20)/25 = 0{,}08\\text{ M}$.'] },
+        { id: 'pk-6', session: 2, topic: 'Pembuatan Larutan', difficulty: 'Menengah', q: 'Massa NaOH ($M_r=40$) untuk membuat $250\\text{ mL}$ NaOH $0{,}2\\text{ M}$ adalah ...', options: ['$1\\text{ g}$', '$2\\text{ g}$', '$4\\text{ g}$', '$8\\text{ g}$'], ans: 1, hint: '$m = M \\cdot V(\\text{L}) \\cdot M_r$.', steps: ['$m = 0{,}2 \\times 0{,}25 \\times 40 = 2\\text{ g}$.'] },
+        { id: 'pk-7', session: 2, topic: 'Pemisahan', difficulty: 'Menengah', q: 'Pemisahan campuran cair-cair berdasarkan perbedaan titik didih disebut ...', options: ['Filtrasi', 'Destilasi', 'Dekantasi', 'Sentrifugasi'], ans: 1, hint: 'Penguapan & kondensasi.', steps: ['Destilasi memisahkan cairan beda titik didih.'] },
+        { id: 'pk-8', session: 2, topic: 'MSDS', difficulty: 'Menengah', q: 'Simbol nyala api pada botol etanol menandakan bahan bersifat ...', options: ['Korosif', 'Mudah terbakar (*Flammable*)', 'Beracun', 'Radioaktif'], ans: 1, hint: 'Jauhkan dari api.', steps: ['Simbol api = *Flammable*.'] },
+        { id: 'pk-9', session: 2, topic: 'Rendemen', difficulty: 'Menengah', q: 'Hasil teoritis $5{,}0\\text{ g}$, hasil aktual $4{,}0\\text{ g}$. Persen rendemennya adalah ...', options: ['$75\\%$', '$80\\%$', '$85\\%$', '$90\\%$'], ans: 1, hint: 'Aktual / Teoritis $\\times 100\\%$.', steps: ['$(4{,}0 / 5{,}0) \\times 100\\% = 80\\%$.'] },
+        { id: 'pk-10', session: 3, topic: 'Kalorimetri', difficulty: 'Lanjut', q: '$100\\text{ g}$ larutan ($c = 4{,}2\\text{ J/g}^\\circ\\text{C}$) naik suhunya $5^\\circ\\text{C}$. Kalor reaksi $q_{\\text{rxn}}$ adalah ...', options: ['$-2{,}1\\text{ kJ}$', '$+2{,}1\\text{ kJ}$', '$-4{,}2\\text{ kJ}$', '$-21\\text{ kJ}$'], ans: 0, hint: '$q_{\\text{rxn}} = -mc\\Delta T$.', steps: ['$q_{\\text{rxn}} = -(100)(4{,}2)(5) = -2100\\text{ J} = -2{,}1\\text{ kJ}$.'] },
+        { id: 'pk-11', session: 3, topic: 'Titrasi Diprotik', difficulty: 'Lanjut', q: '$20\\text{ mL H}_2\\text{SO}_4$ dinetralkan $40\\text{ mL NaOH } 0{,}1\\text{ M}$. Molaritas $\\text{H}_2\\text{SO}_4$ adalah ...', options: ['$0{,}05\\text{ M}$', '$0{,}10\\text{ M}$', '$0{,}20\\text{ M}$', '$0{,}40\\text{ M}$'], ans: 1, hint: 'Valensi $\\text{H}_2\\text{SO}_4$ adalah $a=2$.', steps: ['$M_a(20)(2) = 0{,}1(40)(1) \\implies M_a = 0{,}10\\text{ M}$.'] },
+        { id: 'pk-12', session: 3, topic: 'Kromatografi', difficulty: 'Lanjut', q: 'Noda bergerak $3{,}0\\text{ cm}$ dan eluen $6{,}0\\text{ cm}$. Nilai $R_f$ adalah ...', options: ['$0{,}25$', '$0{,}50$', '$1{,}50$', '$2{,}00$'], ans: 1, hint: '$R_f = \\text{noda} / \\text{eluen}$.', steps: ['$R_f = 3{,}0 / 6{,}0 = 0{,}50$.'] },
+        { id: 'pk-13', session: 3, topic: 'Kinetika', difficulty: 'Lanjut', q: 'Pada reaksi $\\text{Na}_2\\text{S}_2\\text{O}_3 + \\text{HCl}$, jika suhu dinaikkan $20^\\circ\\text{C}$ maka waktu reaksi akan ...', options: ['Jauh lebih singkat', 'Lebih lama', 'Tetap sama', 'Nol'], ans: 0, hint: 'Suhu naik mempercepat laju.', steps: ['Tumbukan efektif meningkat sehingga waktu reaksi makin singkat.'] },
+        { id: 'pk-14', session: 3, topic: 'Galat Titrasi', difficulty: 'Lanjut', q: 'Gelembung udara di ujung buret keluar saat titrasi berlangsung. Volume titran terbaca menjadi ...', options: ['Lebih kecil', 'Lebih besar dari sebenarnya', 'Akurat', 'Nol'], ans: 1, hint: 'Ruang udara ikut terhitung sebagai volume cairan.', steps: ['Volume terbaca lebih besar dari cairan yang benar-benar masuk.'] }
+      ],
+      prakbio: [
+        { id: 'pb-1', session: 1, topic: 'Mikroskop', difficulty: 'Mudah', q: 'Lensa okuler $10\\times$ dan objektif $10\\times$ menghasilkan perbesaran total ...', options: ['$20\\times$', '$100\\times$', '$200\\times$', '$1000\\times$'], ans: 1, hint: 'Kalikan keduanya.', steps: ['$10 \\times 10 = 100\\times$.'] },
+        { id: 'pb-2', session: 1, topic: 'Bagian Mikroskop', difficulty: 'Mudah', q: 'Bagian mikroskop yang mengatur intensitas cahaya masuk ke preparat adalah ...', options: ['Revolver', 'Diafragma', 'Makrometer', 'Okuler'], ans: 1, hint: 'Di bawah meja preparat.', steps: ['Diafragma mengatur banyaknya cahaya.'] },
+        { id: 'pb-3', session: 1, topic: 'Uji Sachs', difficulty: 'Mudah', q: 'Reagen untuk mendeteksi amilum pada daun dalam uji Sachs adalah ...', options: ['Benedict', 'Biuret', 'Lugol / Iodin', 'Fenolftalein'], ans: 2, hint: 'Berubah biru kehitaman.', steps: ['Lugol bereaksi dengan amilum membentuk warna biru tua.'] },
+        { id: 'pb-4', session: 1, topic: 'Sifat Bayangan', difficulty: 'Mudah', q: 'Sifat bayangan akhir mikroskop cahaya majemuk adalah ...', options: ['Nyata, tegak, diperbesar', 'Maya, terbalik, diperbesar', 'Nyata, terbalik', 'Maya, tegak'], ans: 1, hint: 'Geser kiri terlihat ke kanan.', steps: ['Bayangan akhir: maya, terbalik, diperbesar.'] },
+        { id: 'pb-5', session: 2, topic: 'Plasmolisis', difficulty: 'Menengah', q: 'Lepasnya membran plasma dari dinding sel tumbuhan pada larutan sukrosa pekat disebut ...', options: ['Turgiditas', 'Plasmolisis', 'Hemolisis', 'Endositosis'], ans: 1, hint: 'Larutan hipertonik.', steps: ['Air keluar dari vakuola sehingga membran lepas (plasmolisis).'] },
+        { id: 'pb-6', session: 2, topic: 'Fokus 40x', difficulty: 'Menengah', q: 'Saat memakai lensa objektif kuat $40\\times$, pemutar fokus yang boleh dipakai adalah ...', options: ['Makrometer saja', 'Mikrometer (pemutar halus)', 'Diafragma', 'Revolver'], ans: 1, hint: 'Cegah kaca preparat pecah.', steps: ['Gunakan hanya mikrometer di perbesaran kuat.'] },
+        { id: 'pb-7', session: 2, topic: 'Sel Bawang', difficulty: 'Menengah', q: 'Struktur yang ada di sel bawang merah tetapi tidak ada di sel epitel pipi adalah ...', options: ['Membran plasma', 'Sitoplasma', 'Nukleus', 'Dinding sel kaku'], ans: 3, hint: 'Memberi bentuk kotak tetap.', steps: ['Sel tumbuhan memiliki dinding sel selulosa.'] },
+        { id: 'pb-8', session: 2, topic: 'Ingenhousz', difficulty: 'Menengah', q: 'Gelembung gas yang dihasilkan pada percobaan Ingenhousz adalah ...', options: ['$\\text{CO}_2$', '$\\text{O}_2$', '$\\text{N}_2$', '$\\text{H}_2$'], ans: 1, hint: 'Hasil fotosintesis.', steps: ['Ingenhousz membuktikan fotosintesis menghasilkan $\\text{O}_2$.'] },
+        { id: 'pb-9', session: 2, topic: 'Pewarnaan', difficulty: 'Menengah', q: 'Tujuan meneteskan *Methylene Blue* pada apusan epitel pipi adalah ...', options: ['Membunuh bakteri', 'Meningkatkan kontras agar inti sel terlihat jelas', 'Mempercepat osmosis', 'Melarutkan membran'], ans: 1, hint: 'Sel pipi aslinya transparan.', steps: ['Pewarna memperjelas kontras nukleus dan membran.'] },
+        { id: 'pb-10', session: 3, topic: 'Osmosis Kentang', difficulty: 'Lanjut', q: 'Kentang $5{,}0\\text{ g}$ direndam garam $10\\%$ menjadi $4{,}2\\text{ g}$. Penyebabnya adalah ...', options: ['Menyerap garam', 'Air berosmosis keluar ke larutan hipertonik', 'Air masuk ke kentang', 'Sel membelah'], ans: 1, hint: 'Garam 10% lebih pekat.', steps: ['Air keluar dari sel kentang sehingga massanya berkurang.'] },
+        { id: 'pb-11', session: 3, topic: 'Alkohol Sachs', difficulty: 'Lanjut', q: 'Mengapa daun direbus dalam alkohol panas sebelum ditetesi Lugol pada uji Sachs?', options: ['Agar manis', 'Melarutkan klorofil agar perubahan warna Lugol jelas', 'Menambah amilum', 'Melepas oksigen'], ans: 1, hint: 'Warna hijau mengganggu pengamatan.', steps: ['Alkohol melarutkan klorofil sehingga warna biru-hitam Lugol terlihat jelas.'] },
+        { id: 'pb-12', session: 3, topic: 'Mitosis', difficulty: 'Lanjut', q: 'Kromosom berjajar rapi di bidang ekuator sel akar bawang menunjukkan fase ...', options: ['Profase', 'Metafase', 'Anafase', 'Telofase'], ans: 1, hint: 'M = Middle.', steps: ['Metafase dicirikan kromosom sejajar di ekuator.'] },
+        { id: 'pb-13', session: 3, topic: 'Metode Kuadran', difficulty: 'Lanjut', q: 'Pada 5 plot kuadran ($1\\text{ m}\\times 1\\text{ m}$) ditemukan 40 individu rumput X. Kepadatannya adalah ...', options: ['$5\\text{ ind/m}^2$', '$8\\text{ ind/m}^2$', '$20\\text{ ind/m}^2$', '$40\\text{ ind/m}^2$'], ans: 1, hint: 'Total individu / total luas.', steps: ['$40 / 5\\text{ m}^2 = 8\\text{ ind/m}^2$.'] },
+        { id: 'pb-14', session: 3, topic: 'Deplasmolisis', difficulty: 'Lanjut', q: 'Sel *Rhoeo* yang terplasmolisis lalu ditetesi akuades akan mengalami ...', options: ['Pecah (lisis)', 'Air masuk kembali sehingga pulih (deplasmolisis)', 'Dinding sel larut', 'Kloroplas hilang'], ans: 1, hint: 'Dinding sel mencegah sel pecah.', steps: ['Air masuk kembali ke vakuola (deplasmolisis).'] }
+      ],
+      dtd: [
+        { id: 'dt-1', session: 1, topic: 'Biner', difficulty: 'Mudah', q: 'Nilai desimal dari bilangan biner $(1010)_2$ adalah ...', options: ['$8$', '$10$', '$12$', '$14$'], ans: 1, hint: '$8 + 0 + 2 + 0$.', steps: ['$1\\cdot 2^3 + 0\\cdot 2^2 + 1\\cdot 2^1 + 0\\cdot 2^0 = 10$.'] },
+        { id: 'dt-2', session: 1, topic: 'CT', difficulty: 'Mudah', q: 'Memecah masalah besar menjadi sub-masalah kecil disebut ...', options: ['Abstraksi', 'Dekomposisi', 'Pengenalan Pola', 'Debugging'], ans: 1, hint: 'Salah satu 4 pilar CT.', steps: ['Dekomposisi memecah masalah kompleks.'] },
+        { id: 'dt-3', session: 1, topic: 'Satuan Data', difficulty: 'Mudah', q: 'Satu Byte terdiri atas berapa bit?', options: ['$4$', '$8$', '$16$', '$1024$'], ans: 1, hint: 'Standar 1 karakter ASCII.', steps: ['$1\\text{ Byte} = 8\\text{ bit}$.'] },
+        { id: 'dt-4', session: 1, topic: 'CIA Triad', difficulty: 'Mudah', q: 'Huruf "I" dalam CIA Triad keamanan siber berarti ...', options: ['Internet', 'Integrity (Keutuhan data)', 'Identity', 'Interface'], ans: 1, hint: 'Data tidak diubah secara ilegal.', steps: ['CIA = Confidentiality, Integrity, Availability.'] },
+        { id: 'dt-5', session: 2, topic: 'Desimal ke Biner', difficulty: 'Menengah', q: 'Bentuk biner dari $(25)_{10}$ adalah ...', options: ['$(11001)_2$', '$(10101)_2$', '$(11010)_2$', '$(10011)_2$'], ans: 0, hint: '$16 + 8 + 1 = 25$.', steps: ['$25 = 2^4 + 2^3 + 2^0 = (11001)_2$.'] },
+        { id: 'dt-6', session: 2, topic: 'Loop Python', difficulty: 'Menengah', q: 'Output `s=0; for i in range(1,5): s+=i; print(s)` adalah ...', options: ['$10$', '$15$', '$5$', '$4$'], ans: 0, hint: '`range(1,5)` = 1, 2, 3, 4.', steps: ['$1 + 2 + 3 + 4 = 10$.'] },
+        { id: 'dt-7', session: 2, topic: 'Struktur Data', difficulty: 'Menengah', q: 'Struktur data Python yang bersifat *immutable* adalah ...', options: ['List', 'Tuple', 'Dictionary', 'Set'], ans: 1, hint: 'Pakai tanda kurung biasa `(...)`.', steps: ['Tuple tidak dapat diubah setelah dibuat.'] },
+        { id: 'dt-8', session: 2, topic: 'Gerbang Logika', difficulty: 'Menengah', q: 'Output gerbang logika `AND` untuk input $A=1$ dan $B=0$ adalah ...', options: ['$1$', '$0$', '$2$', 'Error'], ans: 1, hint: 'AND = 1 hanya jika semua input 1.', steps: ['$1 \\text{ AND } 0 = 0$.'] },
+        { id: 'dt-9', session: 2, topic: 'Phishing', difficulty: 'Menengah', q: 'Email palsu yang menyamar sebagai bank/kampus untuk mencuri password disebut ...', options: ['Phishing', 'Encryption', 'Caching', 'Compiling'], ans: 0, hint: 'Rekayasa sosial.', steps: ['Phishing memancing korban menyerahkan kredensial.'] },
+        { id: 'dt-10', session: 3, topic: 'Binary Search', difficulty: 'Lanjut', q: 'Pencarian biner pada 1024 data terurut butuh maksimal berapa perbandingan?', options: ['$10$', '$100$', '$512$', '$1024$'], ans: 0, hint: '$\\log_2(1024)$.', steps: ['$2^{10} = 1024 \\implies 10$ perbandingan.'] },
+        { id: 'dt-11', session: 3, topic: 'Percabangan', difficulty: 'Lanjut', q: 'Jika `x=7`, output `if x%2==0: print("A") elif x>5: print("B") else: print("C")` adalah ...', options: ['A', 'B', 'C', 'Error'], ans: 1, hint: '7 ganjil dan lebih dari 5.', steps: ['Cabang `if` salah, cabang `elif x>5` benar $\\implies$ cetak B.'] },
+        { id: 'dt-12', session: 3, topic: 'Machine Learning', difficulty: 'Lanjut', q: 'Mengelompokkan data tanpa label kategori sebelumnya termasuk ...', options: ['Supervised Learning', 'Unsupervised Learning', 'Reinforcement', 'Sorting'], ans: 1, hint: 'Data tidak berlabel.', steps: ['Unsupervised Learning (clustering) mencari pola mandiri.'] },
+        { id: 'dt-13', session: 3, topic: 'Etika AI', difficulty: 'Lanjut', q: 'Saat AI generatif membuat fakta atau sitasi palsu yang tampak meyakinkan disebut ...', options: ['Overclocking', 'Halusinasi AI', 'Encryption', 'Latency'], ans: 1, hint: 'Alasan wajib verifikasi fakta.', steps: ['Halusinasi AI terjadi karena prediksi probabilistik tanpa cek fakta.'] },
+        { id: 'dt-14', session: 3, topic: 'Heksadesimal', difficulty: 'Lanjut', q: 'Nilai desimal dari $(1\\text{A})_{16}$ adalah ...', options: ['$16$', '$20$', '$26$', '$30$'], ans: 2, hint: 'Huruf A = 10.', steps: ['$1(16) + 10(1) = 26$.'] }
+      ],
+      tbs: [
+        { id: 'tb-1', session: 1, topic: '3P', difficulty: 'Mudah', q: 'Tiga pilar utama *Triple Bottom Line* pembangunan berkelanjutan adalah ...', options: ['Politik, Militer, Ekonomi', 'Ekonomi, Sosial, Lingkungan', 'Teknologi, Industri, Finansial', 'Hukum, Budaya, Geografi'], ans: 1, hint: 'Profit, People, Planet.', steps: ['Menyeimbangkan ekonomi, sosial, dan lingkungan.'] },
+        { id: 'tb-2', session: 1, topic: 'SDGs', difficulty: 'Mudah', q: 'Agenda SDGs PBB 2030 terdiri atas berapa tujuan?', options: ['$10$', '$15$', '$17$', '$20$'], ans: 2, hint: 'SDG 1 sampai SDG 17.', steps: ['Terdapat 17 Tujuan Pembangunan Berkelanjutan.'] },
+        { id: 'tb-3', session: 1, topic: 'Geotermal', difficulty: 'Mudah', q: 'Energi terbarukan yang sangat melimpah di sepanjang Bukit Barisan Sumatera adalah ...', options: ['Batu bara', 'Panas bumi (Geotermal)', 'Nuklir', 'Gas alam'], ans: 1, hint: 'Jalur gunung api aktif.', steps: ['Bukit Barisan menyimpan potensi geotermal terbesar di Indonesia.'] },
+        { id: 'tb-4', session: 1, topic: 'Satwa Endemik', difficulty: 'Mudah', q: 'Satwa endemik kunci Pulau Sumatera yang terancam punah adalah ...', options: ['Komodo', 'Harimau & Orangutan Sumatera', 'Anoa', 'Cenderawasih'], ans: 1, hint: 'Habitat hutan hujan Sumatera.', steps: ['Harimau, Orangutan, Gajah, dan Badak Sumatera.'] },
+        { id: 'tb-5', session: 2, topic: 'Ekonomi Sirkular', difficulty: 'Menengah', q: 'Mengolah limbah cair sawit (POME) menjadi biogas listrik adalah contoh ...', options: ['Ekonomi linear', 'Ekonomi sirkular', 'Deforestasi', 'Monokultur'], ans: 1, hint: 'Limbah jadi sumber daya.', steps: ['Ekonomi sirkular meminimalkan limbah menjadi energi baru.'] },
+        { id: 'tb-6', session: 2, topic: 'Gambut', difficulty: 'Menengah', q: 'Mengapa pengeringan lahan gambut Sumatera berbahaya bagi iklim global?', options: ['Air laut surut', 'Melepas karbon masif & memicu karhutla', 'Menghilangkan angin', 'Menurunkan suhu'], ans: 1, hint: 'Gambut penyimpan karbon raksasa.', steps: ['Gambut kering teroksidasi dan mudah terbakar melepas $\\text{CO}_2$.'] },
+        { id: 'tb-7', session: 2, topic: 'Sesar Semangko', difficulty: 'Menengah', q: 'Patahan aktif besar dari Aceh hingga Lampung di daratan Sumatera bernama ...', options: ['Sesar Lembang', 'Sesar Palu-Koro', 'Sesar Semangko', 'Sesar Opak'], ans: 2, hint: 'Sesar Besar Sumatera.', steps: ['Sesar Semangko memicu gempa bumi darat di Sumatera.'] },
+        { id: 'tb-8', session: 2, topic: 'Mangrove', difficulty: 'Menengah', q: 'Peran ekologis utama hutan mangrove pesisir Sumatera adalah ...', options: ['Memicu abrasi', 'Menahan abrasi & menyerap *blue carbon*', 'Mengeringkan tanah', 'Menghasilkan batu bara'], ans: 1, hint: 'Sabuk hijau pantai.', steps: ['Mangrove meredam ombak dan menyimpan karbon biru tinggi.'] },
+        { id: 'tb-9', session: 2, topic: 'Mitigasi', difficulty: 'Menengah', q: 'Contoh mitigasi bencana NON-STRUKTURAL adalah ...', options: ['Tanggul ombak', 'Gedung tahan gempa', 'Edukasi evakuasi & tata ruang', 'Betonisasi sungai'], ans: 2, hint: 'Fokus aturan & pengetahuan.', steps: ['Non-struktural meliputi edukasi, kebijakan, dan peringatan dini.'] },
+        { id: 'tb-10', session: 3, topic: 'Tektonik', difficulty: 'Lanjut', q: 'Mengapa Sumatera kaya geotermal sekaligus rawan gempa?', options: ['Curah hujan tinggi', 'Berada di zona subduksi lempeng & jalur vulkanik', 'Penduduk padat', 'Laut dangkal'], ans: 1, hint: 'Kaitan tektonik dan magmatisme.', steps: ['Subduksi memicu gempa megathrust dan deretan gunung api.'] },
+        { id: 'tb-11', session: 3, topic: 'Net Zero', difficulty: 'Lanjut', q: 'Target *Net Zero Emission* (NZE) Indonesia ditetapkan paling lambat tahun ...', options: ['$2030$', '$2045$', '$2060$', '$2080$'], ans: 2, hint: 'Peta jalan transisi energi nasional.', steps: ['Indonesia menargetkan NZE pada 2060 atau lebih cepat.'] },
+        { id: 'tb-12', session: 3, topic: 'Hilirisasi Hijau', difficulty: 'Lanjut', q: 'Tantangan utama hilirisasi komoditas Sumatera agar berkelanjutan adalah ...', options: ['Hentikan ekspor', 'Memenuhi standar bebas deforestasi & ketertelusuran', 'Betonisasi lahan', 'Turunkan mutu'], ans: 1, hint: 'Standar pasar global.', steps: ['Menuntut sertifikasi ramah lingkungan dan *traceability*.'] },
+        { id: 'tb-13', session: 3, topic: 'Kearifan Lokal', difficulty: 'Lanjut', q: 'Tradisi *Smong* dari Simeulue (Aceh) efektif dalam ...', options: ['Hidroponik', 'Mitigasi dini tsunami berbasis memori kolektif', 'Tambang timah', 'Jalan tol'], ans: 1, hint: 'Menyelamatkan warga saat 2004.', steps: ['Gempa kuat + laut surut $\\to$ segera lari ke bukit.'] },
+        { id: 'tb-14', session: 3, topic: 'SDGs Kampus', difficulty: 'Lanjut', q: 'PLTS atap di kampus mendukung langsung SDG nomor ...', options: ['SDG 7 & SDG 13', 'SDG 14 saja', 'SDG 2 saja', 'SDG 16 saja'], ans: 0, hint: 'Energi bersih & iklim.', steps: ['SDG 7 (Energi Bersih) dan SDG 13 (Penanganan Perubahan Iklim).'] }
+      ],
+      azaz: [
+        { id: 'az-1', session: 1, topic: 'Bentuk & Fungsi', difficulty: 'Mudah', q: 'Prinsip bahwa wujud fisik bangunan harus mengikuti kegunaannya adalah ...', options: ['Form Follows Function', 'Less is More', 'Golden Ratio', 'Urban Sprawl'], ans: 0, hint: 'Louis Sullivan.', steps: ['Fungsi utama menentukan bentuk rancangan.'] },
+        { id: 'az-2', session: 1, topic: 'Elemen Desain', difficulty: 'Mudah', q: 'Elemen paling dasar yang hanya memiliki posisi tanpa panjang atau lebar adalah ...', options: ['Titik', 'Garis', 'Bidang', 'Volume'], ans: 0, hint: 'Elemen primer pertama.', steps: ['Titik adalah elemen dasar pembentuk garis.'] },
+        { id: 'az-3', session: 1, topic: 'KDB', difficulty: 'Mudah', q: 'Rasio luas lantai dasar bangunan terhadap luas lahan disebut ...', options: ['KLB', 'KDB', 'KDH', 'GSB'], ans: 1, hint: 'Koefisien Dasar Bangunan.', steps: ['$\\text{KDB} = (L_{\\text{dasar}} / L_{\\text{lahan}}) \\times 100\\%$.'] },
+        { id: 'az-4', session: 1, topic: 'Antropometri', difficulty: 'Mudah', q: 'Ilmu pengukuran dimensi tubuh manusia untuk standar ruang disebut ...', options: ['Topografi', 'Antropometri', 'Demografi', 'Geometri'], ans: 1, hint: 'Anthropos + metron.', steps: ['Antropometri menjamin kenyamanan ergonomi ruang.'] },
+        { id: 'az-5', session: 2, topic: 'Hitung KDB', difficulty: 'Menengah', q: 'Lahan $500\\text{ m}^2$ dengan $\\text{KDB maks} = 60\\%$. Luas lantai dasar maksimumnya adalah ...', options: ['$200\\text{ m}^2$', '$250\\text{ m}^2$', '$300\\text{ m}^2$', '$350\\text{ m}^2$'], ans: 2, hint: '$60\\% \\times 500$.', steps: ['$0{,}6 \\times 500 = 300\\text{ m}^2$.'] },
+        { id: 'az-6', session: 2, topic: 'Planning vs Design', difficulty: 'Menengah', q: 'Perbedaan utama perencanaan (*planning*) dan perancangan (*designing*) adalah ...', options: ['Planning makro/kebijakan, designing mikro/wujud fisik spasial', 'Designing abaikan fungsi', 'Planning hanya 1 lantai', 'Tidak berkaitan'], ans: 0, hint: 'Skala kebijakan vs bentuk fisik.', steps: ['Planning merumuskan strategi; designing mewujudkan bentuk ruang.'] },
+        { id: 'az-7', session: 2, topic: 'Bubble Diagram', difficulty: 'Menengah', q: 'Fungsi utama *Bubble Diagram* pada pemrograman ruang adalah ...', options: ['Hitung biaya beton', 'Memetakan hubungan kedekatan & zonasi antar-ruang', 'Detail tulangan', 'Pilih warna cat'], ans: 1, hint: 'Sebelum menggambar denah.', steps: ['Menyusun alur sirkulasi dan kedekatan fungsi ruang.'] },
+        { id: 'az-8', session: 2, topic: 'Zonasi', difficulty: 'Menengah', q: 'Urutan gradasi zonasi ideal dari jalan menuju bagian terdalam bangunan adalah ...', options: ['Privat $\\to$ Publik', 'Publik $\\to$ Semi-Publik $\\to$ Privat', 'Servis $\\to$ Privat', 'Privat $\\to$ Servis'], ans: 1, hint: 'Privasi bertahap.', steps: ['Publik di depan, semi-publik transisi, privat di dalam.'] },
+        { id: 'az-9', session: 2, topic: 'Prinsip Desain', difficulty: 'Menengah', q: 'Pengulangan elemen arsitektur secara teratur menciptakan kesan gerak visual disebut ...', options: ['Irama (*Rhythm*)', 'Kontras', 'Asimetri', 'Distorsi'], ans: 0, hint: 'Seperti ketukan musik.', steps: ['Irama lahir dari pengulangan elemen teratur.'] },
+        { id: 'az-10', session: 3, topic: 'Hitung KLB', difficulty: 'Lanjut', q: 'Lahan $400\\text{ m}^2$, $\\text{KDB}=50\\%$, $\\text{KLB}=2{,}0$. Jumlah lantai maksimum adalah ...', options: ['$2$ lantai', '$3$ lantai', '$4$ lantai', '$5$ lantai'], ans: 2, hint: 'Total lantai = $800\\text{ m}^2$, per lantai = $200\\text{ m}^2$.', steps: ['$800 / 200 = 4$ lantai.'] },
+        { id: 'az-11', session: 3, topic: 'Tapak Tropis', difficulty: 'Lanjut', q: 'Di iklim tropis lembap, bukaan jendela utama sebaiknya menghadap ...', options: ['Timur & Barat penuh', 'Utara & Selatan untuk kurangi panas langsung', 'Hanya Barat', 'Tertutup total'], ans: 1, hint: 'Matahari melintas Timur–Barat.', steps: ['Orientasi Utara–Selatan meminimalkan radiasi panas langsung.'] },
+        { id: 'az-12', session: 3, topic: 'Universal Design', difficulty: 'Lanjut', q: 'Penerapan *Universal Design* di ruang publik ditunjukkan oleh ...', options: ['Tangga curam', 'Ramp landai, *guiding block*, & toilet aksesibel', 'Pintu sempit', 'Tanpa penanda'], ans: 1, hint: 'Aksesibel bagi semua kalangan.', steps: ['Menghilangkan hambatan fisik bagi difabel dan lansia.'] },
+        { id: 'az-13', session: 3, topic: 'Golden Ratio', difficulty: 'Lanjut', q: 'Nilai pendekatan *Golden Ratio* ($\\phi$) adalah ...', options: ['$1{,}414$', '$1{,}618$', '$2{,}718$', '$3{,}142$'], ans: 1, hint: '$(1+\\sqrt{5})/2$.', steps: ['$\\phi \\approx 1{,}618$.'] },
+        { id: 'az-14', session: 3, topic: 'Partisipatif', difficulty: 'Lanjut', q: 'Keunggulan utama perencanaan partisipatif dibanding *top-down* murni adalah ...', options: ['Tanpa data', 'Mengakomodasi kebutuhan nyata warga & rasa memiliki', 'Selesai 1 hari', 'Tanpa ahli'], ans: 1, hint: 'Melibatkan masyarakat.', steps: ['Hasil rancangan lebih kontekstual dan berkelanjutan.'] }
+      ],
+      pik: [
+        { id: 'pi-1', session: 1, topic: 'Wilayah Homogen', difficulty: 'Mudah', q: 'Wilayah berdasarkan kesamaan karakteristik tertentu (iklim/topografi) disebut ...', options: ['Nodal', 'Homogen (Formal)', 'Fungsional', 'Administratif'], ans: 1, hint: 'Seragam.', steps: ['Wilayah homogen dicirikan keseragaman atribut.'] },
+        { id: 'pi-2', session: 1, topic: 'Infrastruktur Air', difficulty: 'Mudah', q: 'SPAM, drainase, dan pengelolaan air limbah termasuk infrastruktur ...', options: ['Transportasi', 'Sumber daya air & sanitasi', 'Telekomunikasi', 'Energi'], ans: 1, hint: 'Siklus air kota.', steps: ['Infrastruktur penopang kesehatan lingkungan.'] },
+        { id: 'pi-3', session: 1, topic: 'Model Gravitasi', difficulty: 'Mudah', q: 'Menurut Model Gravitasi, interaksi dua kota makin besar jika ...', options: ['Jarak makin jauh', 'Penduduk besar dan jaraknya dekat', 'Penduduk kecil', 'Tanpa jalan'], ans: 1, hint: '$I = k(P_A P_B)/d^2$.', steps: ['Berbanding lurus penduduk, berbanding terbalik kuadrat jarak.'] },
+        { id: 'pi-4', session: 1, topic: 'Wilayah Nodal', difficulty: 'Mudah', q: 'Wilayah dengan pusat kegiatan (*core*) dan daerah belakang (*hinterland*) disebut ...', options: ['Homogen', 'Nodal / Fungsional', 'Geologis', 'Iklim'], ans: 1, hint: 'Dihubungkan arus komuter.', steps: ['Wilayah nodal berpusat pada inti kegiatan.'] },
+        { id: 'pi-5', session: 2, topic: 'Struktur Kota', difficulty: 'Menengah', q: 'Teori zona konsentris struktur ruang kota dikemukakan oleh ...', options: ['Ernest Burgess', 'Homer Hoyt', 'Harris & Ullman', 'Christaller'], ans: 0, hint: 'Cincin konsentris 1925.', steps: ['Burgess = Konsentris, Hoyt = Sektoral, Harris-Ullman = Inti Ganda.'] },
+        { id: 'pi-6', session: 2, topic: 'Green Infra', difficulty: 'Menengah', q: 'Contoh *Green Infrastructure* untuk mengurangi banjir perkotaan adalah ...', options: ['Betonisasi halaman', 'Taman hujan, *bioswale*, & sumur resapan', 'Tutup drainase', 'Tebang pohon'], ans: 1, hint: 'Resapan alami.', steps: ['Memperlambat limpasan dan meningkatkan infiltrasi.'] },
+        { id: 'pi-7', session: 2, topic: 'KPBU', difficulty: 'Menengah', q: 'Kerja sama pemerintah dan swasta dalam membangun infrastruktur disebut ...', options: ['APBD murni', 'KPBU / PPP', 'Swadaya', 'Hibah'], ans: 1, hint: 'Public-Private Partnership.', steps: ['KPBU berbagi pendanaan dan risiko.'] },
+        { id: 'pi-8', session: 2, topic: 'Tempat Sentral', difficulty: 'Menengah', q: 'Bentuk ideal wilayah pelayanan tanpa celah menurut Christaller adalah ...', options: ['Lingkaran', 'Segitiga', 'Heksagonal', 'Trapesium'], ans: 2, hint: 'Sarang lebah.', steps: ['Heksagonal menutup bidang rapat dan efisien.'] },
+        { id: 'pi-9', session: 2, topic: 'TOD', difficulty: 'Menengah', q: 'Kawasan padat terpadu di sekitar simpul angkutan umum massal disebut ...', options: ['Urban Sprawl', 'TOD (*Transit-Oriented Development*)', 'Gated Community', 'Suburbanisasi'], ans: 1, hint: 'Berorientasi transit.', steps: ['TOD mengurangi ketergantungan kendaraan pribadi.'] },
+        { id: 'pi-10', session: 3, topic: 'Titik Henti', difficulty: 'Lanjut', q: 'Kota A ($400.000$ jiwa) & Kota B ($100.000$ jiwa) berjarak $30\\text{ km}$. Titik Henti dari Kota B adalah ...', options: ['$5\\text{ km}$', '$10\\text{ km}$', '$15\\text{ km}$', '$20\\text{ km}$'], ans: 1, hint: '$D = 30 / (1 + \\sqrt{4})$. ', steps: ['$D = 30 / (1 + 2) = 10\\text{ km}$ dari Kota B.'] },
+        { id: 'pi-11', session: 3, topic: 'Debit Rasional', difficulty: 'Lanjut', q: 'Pada $Q = 0{,}278 C I A$, jika lahan resapan dibeton maka koefisien $C$ akan ...', options: ['Mendekati 0', 'Meningkat mendekati 1 sehingga debit banjir naik', 'Tetap', 'Negatif'], ans: 1, hint: 'Permukaan kedap air.', steps: ['$C$ naik drastis menyebabkan debit limpasan $Q$ melonjak.'] },
+        { id: 'pi-12', session: 3, topic: 'Kutub Pertumbuhan', difficulty: 'Lanjut', q: 'Dampak positif merambatnya pertumbuhan ekonomi dari pusat ke pinggiran disebut ...', options: ['Backwash Effect', 'Spread / Trickle-down Effect', 'Urban Decay', 'Gentrification'], ans: 1, hint: 'Lawan Backwash.', steps: ['*Spread effect* menyebarkan investasi dan lapangan kerja.'] },
+        { id: 'pi-13', session: 3, topic: 'Smart City', difficulty: 'Lanjut', q: 'Sensor IoT lampu jalan & pemantau lalu lintas *real-time* termasuk pilar ...', options: ['Smart Mobility & Smart Environment', 'Smart Agriculture', 'Smart Mining', 'Smart Forestry'], ans: 0, hint: 'Mobilitas & efisiensi energi.', steps: ['Meningkatkan kelancaran lalu lintas dan hemat energi.'] },
+        { id: 'pi-14', session: 3, topic: 'JTTS', difficulty: 'Lanjut', q: 'Manfaat strategis Jalan Tol Trans-Sumatera (JTTS) bagi wilayah adalah ...', options: ['Perpanjang waktu tempuh', 'Menurunkan biaya logistik & mempercepat konektivitas ekonomi', 'Hapus pelabuhan', 'Kurangi interaksi'], ans: 1, hint: 'Aksesibilitas tinggi.', steps: ['Memangkas waktu tempuh dan meningkatkan daya saing regional.'] }
+      ]
+    };
+
+    
+    // =========================================================================
+    // 3. STATE MANAGEMENT & LOCALSTORAGE
+    // =========================================================================
+    // GANTI dengan nomor WhatsApp admin (format 62..., tanpa + atau spasi)
+    const ADMIN_WA = ''; // belum dipakai
+    const STORAGE_KEY = 'tpb_hub_app_v3';
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      currentPage: 'dashboard',
+      selectedCluster: 'Semua',
+      searchQuery: '',
+      selectedCourseId: 'matdas',
+      materialTab: 'latihan', // cpmk | materi | latihan
+      selectedSession: 1,
+      examTab: 'uts',
+      masteredQuestions: [],
+      practiceAnswers: {},
+      checkedKisi: {},
+      customCpmk: {},
+      quizHistory: [],
+      savedGrades: [],
+      calc: {
+        courseId: 'matdas',
+        customName: '',
+        sks: 4,
+        components: [
+          { id: 'c1', name: 'Tugas', weight: 15, score: '85', pending: false },
+          { id: 'c2', name: 'Kuis', weight: 15, score: '78', pending: false },
+          { id: 'c3', name: 'Praktikum / Proyek', weight: 10, score: '88', pending: false },
+          { id: 'c4', name: 'UTS', weight: 30, score: '74', pending: false },
+          { id: 'c5', name: 'UAS', weight: 30, score: '', pending: true }
+        ],
+        whatIfScore: 85
+      }
+    };
+
+    let state = loadState();
+    let activeQuiz = null;
+    let quizTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          calc: { ...structuredClone(DEFAULT_STATE.calc), ...(parsed.calc || {}) }
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateGlobalProgressUI();
+    }
+
+    // =========================================================================
+    // 4. HELPER FUNCTIONS
+    // =========================================================================
+    function getCourseById(id) {
+      return COURSES.find(c => c.id === id) || COURSES[0];
+    }
+
+    function getCourseQuestions(courseId, sessionNum = null) {
+      const list = SESSION_BANK[courseId] || [];
+      return sessionNum ? list.filter(q => q.session === sessionNum) : list;
+    }
+
+    function getAllQuestions() {
+      return Object.entries(SESSION_BANK).flatMap(([courseId, list]) =>
+        list.map(q => ({ ...q, courseId }))
+      );
+    }
+
+    function getCourseProgress(courseId) {
+      const qs = getCourseQuestions(courseId);
+      const done = qs.filter(q => state.masteredQuestions.includes(q.id)).length;
+      return { done, total: qs.length, pct: qs.length ? Math.round((done / qs.length) * 100) : 0 };
+    }
+
+    function getSessionProgress(courseId, sessionNum) {
+      const qs = getCourseQuestions(courseId, sessionNum);
+      const done = qs.filter(q => state.masteredQuestions.includes(q.id)).length;
+      return { done, total: qs.length };
+    }
+
+    function getCourseCpmk(course) {
+      const custom = state.customCpmk[course.id];
+      return {
+        cpmk: custom?.cpmk?.length ? custom.cpmk : course.cpmk,
+        praUts: custom?.praUts?.length ? custom.praUts : course.syllabus.praUts,
+        praUas: custom?.praUas?.length ? custom.praUas : course.syllabus.praUas,
+        isCustom: !!custom
+      };
+    }
+
+    function getLetterGrade(score) {
+      if (score >= 80) return { letter: 'A', gp: 4.0, cls: 'text-emerald-600 dark:text-emerald-400' };
+      if (score >= 75) return { letter: 'AB', gp: 3.5, cls: 'text-teal-600 dark:text-teal-400' };
+      if (score >= 70) return { letter: 'B', gp: 3.0, cls: 'text-blue-600 dark:text-blue-400' };
+      if (score >= 65) return { letter: 'BC', gp: 2.5, cls: 'text-indigo-600 dark:text-indigo-400' };
+      if (score >= 55) return { letter: 'C', gp: 2.0, cls: 'text-amber-600 dark:text-amber-400' };
+      if (score >= 40) return { letter: 'D', gp: 1.0, cls: 'text-orange-600 dark:text-orange-400' };
+      return { letter: 'E', gp: 0.0, cls: 'text-rose-600 dark:text-rose-400' };
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-indigo-600 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function renderMath() {
+      try {
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(document.getElementById('app-content'), {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        }
+      } catch (e) {}
+    }
+
+    function updateGlobalProgressUI() {
+      const allQ = getAllQuestions();
+      const done = allQ.filter(q => state.masteredQuestions.includes(q.id)).length;
+      const pct = allQ.length ? Math.round((done / allQ.length) * 100) : 0;
+      const pctEl = document.getElementById('sidebar-progress-pct');
+      const barEl = document.getElementById('sidebar-progress-bar');
+      const txtEl = document.getElementById('sidebar-progress-text');
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (barEl) barEl.style.width = pct + '%';
+      if (txtEl) txtEl.textContent = `${done} dari ${allQ.length} soal dikuasai`;
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & THEME
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Beranda', sub: 'Ringkasan belajar 10 mata kuliah TPB', icon: 'layout-dashboard' },
+      { id: 'materials', label: 'Materi & Latihan Soal', sub: 'CPMK, rumus KaTeX, & 140 soal berjenjang', icon: 'book-open' },
+      { id: 'quiz', label: 'Persiapan Kuis', sub: 'Latihan cepat & ujian berwaktu', icon: 'zap' },
+      { id: 'exam', label: 'Persiapan UTS & UAS', sub: 'Cheat Sheet A4 & checklist kisi-kisi', icon: 'file-text' },
+      { id: 'calculator', label: 'Kalkulator & Prediksi Nilai', sub: 'Kontrak kuliah, target A, & estimasi IPS', icon: 'calculator' }
+    ];
+
+    function navigateTo(pageId, opts = {}) {
+      state.currentPage = pageId;
+      if (opts.courseId) state.selectedCourseId = opts.courseId;
+      if (opts.materialTab) state.materialTab = opts.materialTab;
+      if (opts.session) state.selectedSession = opts.session;
+      saveState();
+      toggleMobileSidebar(false);
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('mobile-overlay');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        ov.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        ov.classList.add('hidden');
+      }
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') html.classList.add('dark');
+      else html.classList.remove('dark');
+      const icon = document.getElementById('theme-icon');
+      if (icon) icon.setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderSidebarNav() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        const active = state.currentPage === item.id;
+        return `
+          <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition ${
+            active
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80'
+          }">
+            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">${item.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      const cur = NAV_ITEMS.find(i => i.id === state.currentPage) || NAV_ITEMS[0];
+      document.getElementById('topbar-title').textContent = cur.label;
+      document.getElementById('topbar-subtitle').textContent = cur.sub;
+    }
+
+    function renderCoursePills(onClickFn) {
+      return `
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          ${COURSES.map(c => {
+            const active = state.selectedCourseId === c.id;
+            return `
+              <button onclick="${onClickFn}('${c.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+                active
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+              }">
+                <i data-lucide="${c.icon}" class="w-3.5 h-3.5"></i>
+                ${c.shortName}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. MENU 1: BERANDA (DASHBOARD)
+    // =========================================================================
+    function renderDashboard() {
+      const clusters = ['Semua', 'Sains Dasar', 'Praktikum', 'Digital & Keberlanjutan', 'Perencanaan & Infrastruktur'];
+      const q = (state.searchQuery || '').toLowerCase().trim();
+      const filtered = COURSES.filter(c => {
+        const matchCluster = state.selectedCluster === 'Semua' || c.cluster === state.selectedCluster;
+        const matchSearch = !q || c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q) || c.cluster.toLowerCase().includes(q);
+        return matchCluster && matchSearch;
+      });
+
+      const allQ = getAllQuestions();
+      const doneQ = allQ.filter(item => state.masteredQuestions.includes(item.id)).length;
+      const totalSks = state.savedGrades.reduce((a, g) => a + g.sks, 0);
+      const totalMutu = state.savedGrades.reduce((a, g) => a + g.gp * g.sks, 0);
+      const estIps = totalSks > 0 ? (totalMutu / totalSks).toFixed(2) : '—';
+
+      return `
+        <div class="space-y-6">
+          <!-- Hero -->
+          <section class="rounded-3xl bg-gradient-to-br from-indigo-600 via-blue-600 to-emerald-600 text-white p-6 sm:p-8 shadow-xl shadow-indigo-500/15">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div class="max-w-2xl space-y-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/15 border border-white/20">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  Portal Belajar Mahasiswa Baru Semester 1 & 2
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                  Kuasai 10 Mata Kuliah TPB dengan 140 Soal Berjenjang & Prediksi Nilai A.
+                </h1>
+                <p class="text-sm text-indigo-100 leading-relaxed">
+                  Belajar sistematis dari Peta CPMK, Ringkasan Rumus KaTeX, Latihan 3 Sesi (4 → 5 → 5 soal), Cheat Sheet A4 siap cetak, hingga Kalkulator Prediksi Nilai Akhir.
+                </p>
+                <div class="flex flex-wrap gap-2.5 pt-1">
+                  <button onclick="navigateTo('materials', { materialTab: 'latihan' })" class="px-4 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs sm:text-sm shadow-sm inline-flex items-center gap-2 transition">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Mulai Latihan Soal
+                  </button>
+                  <button onclick="navigateTo('calculator')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition">
+                    <i data-lucide="calculator" class="w-4 h-4"></i> Hitung Prediksi Nilai
+                  </button>
+                </div>
+              </div>
+
+              <!-- 4 Kartu Statistik -->
+              <div class="grid grid-cols-2 gap-3 shrink-0 lg:w-72">
+                <div class="rounded-2xl bg-white/15 border border-white/20 p-3.5">
+                  <p class="text-[11px] font-semibold text-indigo-100">Total Mata Kuliah</p>
+                  <p class="text-2xl font-extrabold mt-0.5">${COURSES.length}</p>
+                </div>
+                <div class="rounded-2xl bg-white/15 border border-white/20 p-3.5">
+                  <p class="text-[11px] font-semibold text-indigo-100">Progres Soal</p>
+                  <p class="text-2xl font-extrabold mt-0.5">${doneQ}<span class="text-xs font-semibold text-indigo-200">/${allQ.length}</span></p>
+                </div>
+                <div class="rounded-2xl bg-white/15 border border-white/20 p-3.5">
+                  <p class="text-[11px] font-semibold text-indigo-100">Kuis Selesai</p>
+                  <p class="text-2xl font-extrabold mt-0.5">${state.quizHistory.length}</p>
+                </div>
+                <div class="rounded-2xl bg-white/15 border border-white/20 p-3.5">
+                  <p class="text-[11px] font-semibold text-indigo-100">Estimasi IPS</p>
+                  <p class="text-2xl font-extrabold mt-0.5">${estIps}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Filter Rumpun & Pencarian Cepat -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${clusters.map(cl => `
+                <button onclick="setClusterFilter('${cl}')" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+                  state.selectedCluster === cl
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+                }">${cl}</button>
+              `).join('')}
+            </div>
+
+            <div class="relative w-full md:w-72 shrink-0">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${state.searchQuery || ''}" oninput="setSearchQuery(this.value)" placeholder="Cari mata kuliah..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Grid 10 Mata Kuliah -->
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${filtered.map(course => {
+              const prog = getCourseProgress(course.id);
+              const isCustom = !!state.customCpmk[course.id];
+              return `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between hover:shadow-lg hover:border-indigo-300 dark:hover:border-indigo-700 transition">
+                  <div>
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                      <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="${course.icon}" class="w-5 h-5"></i>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isCustom ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}">
+                        ${isCustom ? 'CPMK Custom' : course.cpmkStatus}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      <span>${course.cluster}</span>
+                      <span>•</span>
+                      <span>${course.sks} SKS</span>
+                    </div>
+
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white leading-snug">${course.name}</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">${course.description}</p>
+                  </div>
+
+                  <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                    <div>
+                      <div class="flex justify-between text-[11px] font-semibold mb-1">
+                        <span class="text-slate-500 dark:text-slate-400">Penguasaan Soal</span>
+                        <span class="text-indigo-600 dark:text-indigo-400 font-bold">${prog.done}/${prog.total} (${prog.pct}%)</span>
+                      </div>
+                      <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full" style="width: ${prog.pct}%"></div>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                      <button onclick="navigateTo('materials', { courseId: '${course.id}', materialTab: 'latihan' })" class="py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                        Materi & Soal
+                      </button>
+                      <button onclick="navigateTo('quiz', { courseId: '${course.id}' })" class="py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                        Mulai Kuis
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setClusterFilter(cl) {
+      state.selectedCluster = cl;
+      saveState();
+      renderApp();
+    }
+
+    function setSearchQuery(val) {
+      state.searchQuery = val;
+      renderApp();
+    }
+
+    // =========================================================================
+    // 7. MENU 2: MATERI & LATIHAN SOAL (140 SOAL BERJENJANG)
+    // =========================================================================
+    function renderMaterials() {
+      const course = getCourseById(state.selectedCourseId);
+      const prog = getCourseProgress(course.id);
+      const cpmkData = getCourseCpmk(course);
+
+      return `
+        <div class="space-y-5">
+          ${renderCoursePills('selectMaterialCourse')}
+
+          <!-- Header Course -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${course.cluster}</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${course.sks} SKS</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-slate-900 dark:text-white">${course.name}</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">${course.description}</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <p class="text-[11px] font-semibold text-slate-500">Soal Dikuasai</p>
+                <p class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">${prog.done}/${prog.total} (${prog.pct}%)</p>
+              </div>
+              <button onclick="openCpmkModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-indigo-600 text-white hover:opacity-90 transition">
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                Update CPMK & Silabus
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Sub-Tabs -->
+          <div class="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-1 overflow-x-auto no-scrollbar">
+            ${[
+              { id: 'latihan', label: 'Latihan Soal Berjenjang (4 → 5 → 5)', icon: 'layers' },
+              { id: 'materi', label: 'Ringkasan Materi & Rumus', icon: 'book-open-text' },
+              { id: 'cpmk', label: 'Peta CPMK & Silabus (16 Pertemuan)', icon: 'list-checks' }
+            ].map(t => `
+              <button onclick="setMaterialTab('${t.id}')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition ${
+                state.materialTab === t.id
+                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/30'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }">
+                <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          ${state.materialTab === 'cpmk' ? renderCpmkTab(cpmkData) : ''}
+          ${state.materialTab === 'materi' ? renderChaptersTab(course) : ''}
+          ${state.materialTab === 'latihan' ? renderExercisesTab(course) : ''}
+        </div>
+      `;
+    }
+
+    function selectMaterialCourse(id) {
+      state.selectedCourseId = id;
+      state.selectedSession = 1;
+      saveState();
+      renderApp();
+    }
+
+    function setMaterialTab(tab) {
+      state.materialTab = tab;
+      saveState();
+      renderApp();
+    }
+
+    function setSession(num) {
+      state.selectedSession = num;
+      saveState();
+      renderApp();
+      window.scrollTo({ top: 180, behavior: 'smooth' });
+    }
+
+    function renderCpmkTab(cpmkData) {
+      return `
+        <div class="space-y-5">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+            <h4 class="font-extrabold text-base text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+              <i data-lucide="target" class="w-4 h-4 text-indigo-600"></i>
+              Capaian Pembelajaran Mata Kuliah (CPMK)
+            </h4>
+            <ul class="space-y-2.5">
+              ${cpmkData.cpmk.map(item => `
+                <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i>
+                  <span>${item}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+              <h5 class="font-extrabold text-sm text-indigo-600 dark:text-indigo-400 mb-3">Paruh Pertama: Pertemuan 1–7 + UTS (Pertemuan 8)</h5>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                ${cpmkData.praUts.map(p => `<li class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">${p}</li>`).join('')}
+                <li class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 font-bold text-indigo-700 dark:text-indigo-300">Pertemuan 8: Ujian Tengah Semester (UTS)</li>
+              </ul>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+              <h5 class="font-extrabold text-sm text-emerald-600 dark:text-emerald-400 mb-3">Paruh Kedua: Pertemuan 9–15 + UAS (Pertemuan 16)</h5>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                ${cpmkData.praUas.map(p => `<li class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">${p}</li>`).join('')}
+                <li class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 font-bold text-emerald-700 dark:text-emerald-300">Pertemuan 16: Ujian Akhir Semester (UAS)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChaptersTab(course) {
+      return `
+        <div class="space-y-4">
+          ${course.chapters.map((ch, idx) => `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+                <h4 class="font-extrabold text-base text-slate-900 dark:text-white">${ch.title}</h4>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${ch.summary}</p>
+              <div class="space-y-2 pt-1">
+                ${ch.formulas.map(f => `
+                  <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 overflow-x-auto">
+                    ${f}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderExercisesTab(course) {
+      const sess = state.selectedSession || 1;
+      const meta = [
+        { num: 1, title: 'Sesi 1 (4 Soal)', sub: 'Dasar & Konsep' },
+        { num: 2, title: 'Sesi 2 (5 Soal)', sub: 'Aplikasi & Hitungan' },
+        { num: 3, title: 'Sesi 3 (5 Soal)', sub: 'Analisis & Ujian' }
+      ];
+      const questions = getCourseQuestions(course.id, sess);
+      const prog = getCourseProgress(course.id);
+
+      return `
+        <div class="space-y-5">
+          <!-- Visual Stepper 3 Sesi -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${meta.map(m => {
+              const p = getSessionProgress(course.id, m.num);
+              const active = sess === m.num;
+              const complete = p.done === p.total && p.total > 0;
+              return `
+                <button onclick="setSession(${m.num})" class="p-4 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition ${
+                  active
+                    ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/50 shadow-sm'
+                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300'
+                }">
+                  <div>
+                    <p class="text-sm font-extrabold ${active ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-900 dark:text-white'}">${m.title}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${m.sub}</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                    complete ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  }">${p.done}/${p.total}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Kartu Soal -->
+          <div class="space-y-4">
+            ${questions.map((item, idx) => {
+              const userAns = state.practiceAnswers[item.id];
+              const isAnswered = userAns !== undefined;
+              const isMastered = state.masteredQuestions.includes(item.id);
+              const diffCls = item.difficulty === 'Mudah'
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                : item.difficulty === 'Menengah'
+                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                : 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+
+              return `
+                <div class="bg-white dark:bg-slate-900 border ${isMastered ? 'border-emerald-300 dark:border-emerald-800' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-5 sm:p-6 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">Sesi ${sess} • Soal ${idx + 1}</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">${item.topic}</span>
+                      <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${diffCls}">${item.difficulty}</span>
+                    </div>
+                    <button onclick="toggleMastered('${item.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                      isMastered
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-600 hover:text-white'
+                    }">
+                      <i data-lucide="${isMastered ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                      ${isMastered ? 'Dikuasai' : 'Tandai Dikuasai'}
+                    </button>
+                  </div>
+
+                  <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">${item.q}</p>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    ${item.options.map((opt, oIdx) => {
+                      const letters = ['A', 'B', 'C', 'D'];
+                      let cls = 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 hover:border-indigo-400';
+                      if (isAnswered) {
+                        if (oIdx === item.ans) cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100';
+                        else if (oIdx === userAns && userAns !== item.ans) cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100';
+                      }
+                      return `
+                        <button onclick="answerPractice('${item.id}', ${oIdx})" class="text-left p-3.5 rounded-xl border-2 flex items-center gap-3 transition ${cls}">
+                          <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0">${letters[oIdx]}</span>
+                          <span class="text-xs sm:text-sm font-medium">${opt}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  ${isAnswered ? `
+                    <div class="p-3 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 ${
+                      userAns === item.ans
+                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+                        : 'bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200 border border-rose-200 dark:border-rose-800'
+                    }">
+                      <span>${userAns === item.ans ? 'Jawabanmu benar! Soal otomatis ditandai dikuasai.' : `Belum tepat. Kunci jawaban: ${['A','B','C','D'][item.ans]}.`}</span>
+                      <button onclick="resetPractice('${item.id}')" class="underline text-xs shrink-0">Ulangi</button>
+                    </div>
+                  ` : ''}
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <details ontoggle="if(this.open) renderMath()" class="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20">
+                      <summary class="px-4 py-2.5 cursor-pointer text-xs font-bold text-amber-800 dark:text-amber-300 select-none">Lihat Hint</summary>
+                      <div class="px-4 pb-3 text-xs text-slate-700 dark:text-slate-300 border-t border-amber-200/50 pt-2">${item.hint}</div>
+                    </details>
+
+                    <details ontoggle="if(this.open) renderMath()" ${isAnswered ? 'open' : ''} class="rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20">
+                      <summary class="px-4 py-2.5 cursor-pointer text-xs font-bold text-indigo-800 dark:text-indigo-300 select-none">Pembahasan Langkah demi Langkah</summary>
+                      <div class="px-4 pb-3 text-xs text-slate-700 dark:text-slate-300 border-t border-indigo-200/50 pt-2 space-y-1.5">
+                        ${item.steps.map((s, si) => `<p><strong class="text-indigo-600 dark:text-indigo-400">${si + 1}.</strong> ${s}</p>`).join('')}
+                        <p class="font-bold text-emerald-700 dark:text-emerald-400 pt-1">Kunci: ${['A','B','C','D'][item.ans]} (${item.options[item.ans]})</p>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Navigasi Lanjut Sesi -->
+          <div class="rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-emerald-600 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            ${sess === 1 ? `
+              <div>
+                <p class="text-xs font-bold text-indigo-200">Sesi 1 Selesai?</p>
+                <h4 class="text-base sm:text-lg font-extrabold">Lanjut ke soal aplikasi & hitungan di Sesi 2!</h4>
+              </div>
+              <button onclick="setSession(2)" class="px-5 py-3 rounded-xl bg-white text-indigo-700 font-extrabold text-xs sm:text-sm hover:bg-indigo-50 transition shrink-0">Lanjut ke Sesi 2 →</button>
+            ` : sess === 2 ? `
+              <div>
+                <p class="text-xs font-bold text-indigo-200">Sesi 2 Tuntas?</p>
+                <h4 class="text-base sm:text-lg font-extrabold">Tantang dirimu dengan soal analisis & ujian di Sesi 3!</h4>
+              </div>
+              <button onclick="setSession(3)" class="px-5 py-3 rounded-xl bg-white text-indigo-700 font-extrabold text-xs sm:text-sm hover:bg-indigo-50 transition shrink-0">Lanjut ke Sesi 3 →</button>
+            ` : `
+              <div>
+                <p class="text-xs font-bold text-emerald-200">Progres ${course.shortName}: ${prog.done}/${prog.total} Soal</p>
+                <h4 class="text-base sm:text-lg font-extrabold">Siap uji kecepatan di Mode Kuis Berwaktu?</h4>
+              </div>
+              <button onclick="navigateTo('quiz', { courseId: '${course.id}' })" class="px-5 py-3 rounded-xl bg-white text-emerald-700 font-extrabold text-xs sm:text-sm hover:bg-emerald-50 transition shrink-0">Buka Persiapan Kuis →</button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function answerPractice(qId, optIdx) {
+      state.practiceAnswers[qId] = optIdx;
+      const qObj = getAllQuestions().find(q => q.id === qId);
+      if (qObj && optIdx === qObj.ans && !state.masteredQuestions.includes(qId)) {
+        state.masteredQuestions.push(qId);
+      }
+      saveState();
+      renderApp();
+    }
+
+    function resetPractice(qId) {
+      delete state.practiceAnswers[qId];
+      saveState();
+      renderApp();
+    }
+
+    function toggleMastered(qId) {
+      const idx = state.masteredQuestions.indexOf(qId);
+      if (idx >= 0) state.masteredQuestions.splice(idx, 1);
+      else state.masteredQuestions.push(qId);
+      saveState();
+      renderApp();
+    }
+
+    // Modal CPMK
+    function openCpmkModal() {
+      const course = getCourseById(state.selectedCourseId);
+      const data = getCourseCpmk(course);
+      document.getElementById('cpmk-modal-subtitle').textContent = `Edit CPMK & Silabus untuk ${course.name}`;
+      document.getElementById('cpmk-input').value = data.cpmk.join('\n');
+      document.getElementById('syllabus-uts-input').value = data.praUts.join('\n');
+      document.getElementById('syllabus-uas-input').value = data.praUas.join('\n');
+      const modal = document.getElementById('cpmk-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCpmkModal() {
+      const modal = document.getElementById('cpmk-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveCustomCpmk() {
+      const id = state.selectedCourseId;
+      const parseLines = elId => document.getElementById(elId).value.split('\n').map(s => s.trim()).filter(Boolean);
+      state.customCpmk[id] = {
+        cpmk: parseLines('cpmk-input'),
+        praUts: parseLines('syllabus-uts-input'),
+        praUas: parseLines('syllabus-uas-input')
+      };
+      saveState();
+      closeCpmkModal();
+      showToast('CPMK & Silabus berhasil disimpan!', 'success');
+      renderApp();
+    }
+
+    function resetCustomCpmk() {
+      delete state.customCpmk[state.selectedCourseId];
+      saveState();
+      closeCpmkModal();
+      showToast('CPMK dikembalikan ke default.', 'info');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 8. MENU 3: PERSIAPAN KUIS
+    // =========================================================================
+    function renderQuiz() {
+      if (activeQuiz && !activeQuiz.finished) return renderActiveQuiz();
+      if (activeQuiz && activeQuiz.finished) return renderQuizResult();
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Mulai Sesi Kuis Interaktif</h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pilih mata kuliah, paket sesi, dan mode pengerjaan.</p>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Mata Kuliah</label>
+                <select id="quiz-course" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm font-semibold">
+                  ${COURSES.map(c => `<option value="${c.id}" ${state.selectedCourseId === c.id ? 'selected' : ''}>${c.name} (14 Soal)</option>`).join('')}
+                  <option value="all">Campuran Semua 10 Mata Kuliah TPB (15 Soal Acak)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Paket Sesi</label>
+                <select id="quiz-session" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm font-semibold">
+                  <option value="all">Paket Lengkap (14 Soal)</option>
+                  <option value="1">Sesi 1 — Dasar & Konsep (4 Soal)</option>
+                  <option value="2">Sesi 2 — Aplikasi & Hitungan (5 Soal)</option>
+                  <option value="3">Sesi 3 — Analisis & Ujian (5 Soal)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Mode Kuis</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-500">
+                    <input type="radio" name="quiz-mode" value="instant" checked class="mt-1 accent-indigo-600" />
+                    <div>
+                      <p class="text-sm font-bold text-slate-900 dark:text-white">Feedback Langsung</p>
+                      <p class="text-xs text-slate-500">Pembahasan muncul otomatis setiap kali menjawab.</p>
+                    </div>
+                  </label>
+                  <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-500">
+                    <input type="radio" name="quiz-mode" value="timed" class="mt-1 accent-indigo-600" />
+                    <div>
+                      <p class="text-sm font-bold text-slate-900 dark:text-white">Ujian Berwaktu</p>
+                      <p class="text-xs text-slate-500">Countdown timer, skor & rekap pembahasan di akhir.</p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <button onclick="startQuizFromForm()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md transition">
+                Mulai Kuis Sekarang
+              </button>
+            </div>
+          </div>
+
+          <!-- Riwayat Kuis -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Riwayat Kuis Terakhir</h4>
+            ${state.quizHistory.length === 0
+              ? `<p class="text-xs text-slate-500">Belum ada riwayat kuis. Yuk mulai latihan pertamamu!</p>`
+              : `<div class="space-y-2.5">
+                  ${state.quizHistory.slice(0, 6).map(h => `
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${h.title}</p>
+                        <p class="text-[11px] text-slate-500">${h.date} • ${h.mode === 'timed' ? 'Berwaktu' : 'Langsung'}</p>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${h.score >= 75 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}">${h.score}</span>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function startQuizFromForm() {
+      const courseId = document.getElementById('quiz-course').value;
+      const sessVal = document.getElementById('quiz-session').value;
+      const mode = document.querySelector('input[name="quiz-mode"]:checked').value;
+      startQuiz(courseId, mode, sessVal === 'all' ? null : parseInt(sessVal));
+    }
+
+    function startQuiz(courseId, mode = 'instant', sessionFilter = null) {
+      let pool = courseId === 'all' ? getAllQuestions() : getCourseQuestions(courseId, sessionFilter);
+      if (courseId === 'all' && sessionFilter) pool = pool.filter(q => q.session === sessionFilter);
+      pool = [...pool].sort(() => Math.random() - 0.5);
+      if (courseId === 'all') pool = pool.slice(0, 15);
+
+      const title = (courseId === 'all' ? 'Campuran 10 Matkul' : getCourseById(courseId).shortName) +
+        (sessionFilter ? ` — Sesi ${sessionFilter}` : ' — Lengkap');
+
+      activeQuiz = {
+        title,
+        mode,
+        questions: pool,
+        idx: 0,
+        answers: new Array(pool.length).fill(null),
+        timeLeft: pool.length * 90,
+        finished: false
+      };
+
+      if (quizTimer) clearInterval(quizTimer);
+      if (mode === 'timed') {
+        quizTimer = setInterval(() => {
+          if (!activeQuiz || activeQuiz.finished) return clearInterval(quizTimer);
+          activeQuiz.timeLeft--;
+          const el = document.getElementById('quiz-timer-val');
+          if (el) el.textContent = formatTime(activeQuiz.timeLeft);
+          if (activeQuiz.timeLeft <= 0) finishQuiz();
+        }, 1000);
+      }
+
+      state.currentPage = 'quiz';
+      saveState();
+      renderApp();
+    }
+
+    function renderActiveQuiz() {
+      const q = activeQuiz.questions[activeQuiz.idx];
+      const userAns = activeQuiz.answers[activeQuiz.idx];
+      const showInstant = activeQuiz.mode === 'instant' && userAns !== null;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400">${activeQuiz.title}</p>
+              <p class="text-xs text-slate-500">Soal ${activeQuiz.idx + 1} dari ${activeQuiz.questions.length}</p>
+            </div>
+            <div class="flex items-center gap-3">
+              ${activeQuiz.mode === 'timed' ? `<span id="quiz-timer-val" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-300 font-extrabold text-xs">${formatTime(activeQuiz.timeLeft)}</span>` : ''}
+              <button onclick="cancelQuiz()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Keluar</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+            <p class="text-base font-bold text-slate-900 dark:text-white leading-relaxed">${q.q}</p>
+
+            <div class="space-y-2.5">
+              ${q.options.map((opt, oIdx) => {
+                let cls = 'border-slate-200 dark:border-slate-700 hover:border-indigo-400';
+                if (showInstant) {
+                  if (oIdx === q.ans) cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50';
+                  else if (oIdx === userAns) cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/50';
+                } else if (userAns === oIdx) {
+                  cls = 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50';
+                }
+                return `
+                  <button onclick="selectQuizOption(${oIdx})" class="w-full text-left p-4 rounded-xl border-2 flex items-center gap-3 transition ${cls}">
+                    <span class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0">${letters[oIdx]}</span>
+                    <span class="text-sm font-medium">${opt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${showInstant ? `
+              <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm space-y-1.5">
+                <p class="font-extrabold ${userAns === q.ans ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">
+                  ${userAns === q.ans ? 'Benar!' : `Kurang tepat. Kunci: ${letters[q.ans]}`}
+                </p>
+                ${q.steps.map((s, si) => `<p>${si + 1}. ${s}</p>`).join('')}
+              </div>
+            ` : ''}
+
+            <div class="flex items-center justify-between pt-2">
+              <button onclick="moveQuiz(-1)" ${activeQuiz.idx === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 disabled:opacity-40">← Sebelumnya</button>
+              ${activeQuiz.idx < activeQuiz.questions.length - 1
+                ? `<button onclick="moveQuiz(1)" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">Selanjutnya →</button>`
+                : `<button onclick="finishQuiz()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white">Selesai & Lihat Skor</button>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectQuizOption(oIdx) {
+      if (activeQuiz.mode === 'instant' && activeQuiz.answers[activeQuiz.idx] !== null) return;
+      activeQuiz.answers[activeQuiz.idx] = oIdx;
+      renderApp();
+    }
+
+    function moveQuiz(delta) {
+      activeQuiz.idx = Math.max(0, Math.min(activeQuiz.questions.length - 1, activeQuiz.idx + delta));
+      renderApp();
+    }
+
+    function cancelQuiz() {
+      if (quizTimer) clearInterval(quizTimer);
+      activeQuiz = null;
+      renderApp();
+    }
+
+    function finishQuiz() {
+      if (quizTimer) clearInterval(quizTimer);
+      activeQuiz.finished = true;
+      const correct = activeQuiz.questions.filter((q, i) => activeQuiz.answers[i] === q.ans).length;
+      const score = Math.round((correct / activeQuiz.questions.length) * 100);
+      activeQuiz.score = score;
+      activeQuiz.correct = correct;
+      state.quizHistory.unshift({
+        title: activeQuiz.title,
+        mode: activeQuiz.mode,
+        score,
+        date: new Date().toLocaleDateString('id-ID')
+      });
+      state.quizHistory = state.quizHistory.slice(0, 15);
+      saveState();
+      renderApp();
+    }
+
+    function renderQuizResult() {
+      const letters = ['A', 'B', 'C', 'D'];
+      return `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="rounded-3xl bg-gradient-to-br from-indigo-600 to-emerald-600 text-white p-8 text-center space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-100">Hasil Kuis • ${activeQuiz.title}</p>
+            <h3 class="text-5xl font-extrabold">${activeQuiz.score}</h3>
+            <p class="text-sm text-indigo-100">Benar ${activeQuiz.correct} dari ${activeQuiz.questions.length} soal</p>
+            <div class="pt-3 flex justify-center gap-3">
+              <button onclick="cancelQuiz()" class="px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-xs sm:text-sm">Kembali ke Menu Kuis</button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            ${activeQuiz.questions.map((q, i) => {
+              const ua = activeQuiz.answers[i];
+              const ok = ua === q.ans;
+              return `
+                <div class="bg-white dark:bg-slate-900 border ${ok ? 'border-emerald-200 dark:border-emerald-900' : 'border-rose-200 dark:border-rose-900'} rounded-2xl p-5 space-y-2">
+                  <div class="flex items-center justify-between text-xs font-bold">
+                    <span>Soal ${i + 1} • ${q.topic}</span>
+                    <span class="${ok ? 'text-emerald-600' : 'text-rose-600'}">${ok ? 'Benar' : 'Salah'}</span>
+                  </div>
+                  <p class="text-sm font-bold text-slate-900 dark:text-white">${q.q}</p>
+                  <p class="text-xs text-slate-600 dark:text-slate-300">Jawabanmu: <strong>${ua !== null ? letters[ua] : 'Kosong'}</strong> | Kunci: <strong class="text-emerald-600">${letters[q.ans]} (${q.options[q.ans]})</strong></p>
+                  <div class="text-xs text-slate-500 dark:text-slate-400 pt-1">${q.steps.join(' ')}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. MENU 4: PERSIAPAN UTS & UAS (CHEAT SHEET A4 + CHECKLIST)
+    // =========================================================================
+    function renderExam() {
+      const course = getCourseById(state.selectedCourseId);
+      const isUts = state.examTab === 'uts';
+      const items = isUts ? course.cheatSheet.uts : course.cheatSheet.uas;
+      const kisi = isUts ? course.checklist.uts : course.checklist.uas;
+
+      return `
+        <div class="space-y-5">
+          ${renderCoursePills('selectExamCourse')}
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 w-fit">
+              <button onclick="setExamTab('uts')" class="px-4 py-2 rounded-lg text-xs font-extrabold transition ${isUts ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-xs' : 'text-slate-600 dark:text-slate-300'}">Persiapan UTS (Pertemuan 1–7)</button>
+              <button onclick="setExamTab('uas')" class="px-4 py-2 rounded-lg text-xs font-extrabold transition ${!isUts ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-xs' : 'text-slate-600 dark:text-slate-300'}">Persiapan UAS (Pertemuan 9–15)</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold hover:opacity-90 transition">
+                <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Simpan PDF (A4)
+              </button>
+              <button onclick="startQuiz('${course.id}', 'timed', null)" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">
+                <i data-lucide="play" class="w-4 h-4"></i> Mulai Try Out
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Printable Cheat Sheet A4 -->
+            <div id="printable-cheatsheet" class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600">Cheat Sheet 1 Halaman A4 • TPB Hub</span>
+                  <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">${course.name} — ${isUts ? 'UTS' : 'UAS'}</h3>
+                </div>
+                <span class="text-xs font-bold text-slate-400">${course.sks} SKS</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                ${items.map(it => `
+                  <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-1.5">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${it.title}</h4>
+                    <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${it.content}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Checklist Kisi-Kisi -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+              <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="check-square" class="w-4 h-4 text-emerald-500"></i>
+                Checklist Kisi-Kisi ${isUts ? 'UTS' : 'UAS'}
+              </h4>
+              <div class="space-y-2.5">
+                ${kisi.map((item, idx) => {
+                  const key = `${course.id}-${state.examTab}-${idx}`;
+                  const checked = !!state.checkedKisi[key];
+                  return `
+                    <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleKisi('${key}')" class="mt-0.5 accent-emerald-600 w-4 h-4" />
+                      <span class="text-xs sm:text-sm ${checked ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200 font-medium'}">${item}</span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectExamCourse(id) { state.selectedCourseId = id; saveState(); renderApp(); }
+    function setExamTab(tab) { state.examTab = tab; saveState(); renderApp(); }
+    function toggleKisi(key) { state.checkedKisi[key] = !state.checkedKisi[key]; saveState(); renderApp(); }
+
+    // =========================================================================
+    // 10. MENU 5: KALKULATOR & PREDIKSI NILAI AKHIR + ESTIMASI IPS
+    // =========================================================================
+    function renderCalculator() {
+      const calc = state.calc;
+      const totalWeight = calc.components.reduce((a, c) => a + (parseFloat(c.weight) || 0), 0);
+      const validWeight = Math.abs(totalWeight - 100) < 0.01;
+
+      let earnedPoints = 0;
+      let remainingWeight = 0;
+      calc.components.forEach(c => {
+        const w = parseFloat(c.weight) || 0;
+        const hasScore = !c.pending && c.score !== '' && !isNaN(parseFloat(c.score));
+        if (hasScore) earnedPoints += (parseFloat(c.score) * w) / 100;
+        else remainingWeight += w;
+      });
+
+      const whatIfFinal = earnedPoints + ((calc.whatIfScore * remainingWeight) / 100);
+      const whatIfGrade = getLetterGrade(whatIfFinal);
+      const targets = [
+        { letter: 'A', min: 80 },
+        { letter: 'AB', min: 75 },
+        { letter: 'B', min: 70 },
+        { letter: 'BC', min: 65 },
+        { letter: 'C', min: 55 }
+      ];
+
+      const totalSksSaved = state.savedGrades.reduce((a, g) => a + g.sks, 0);
+      const totalMutuSaved = state.savedGrades.reduce((a, g) => a + g.gp * g.sks, 0);
+      const ips = totalSksSaved > 0 ? (totalMutuSaved / totalSksSaved).toFixed(2) : '0.00';
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Kiri: Input Kontrak Kuliah -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-500 mb-1">Pilih Mata Kuliah</label>
+                <select onchange="updateCalcCourse(this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs sm:text-sm font-semibold">
+                  ${COURSES.map(c => `<option value="${c.id}" ${calc.courseId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">Bobot SKS</label>
+                <input type="number" min="1" max="6" value="${calc.sks}" onchange="updateCalcSks(this.value)" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm font-bold" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">Komponen Kontrak Kuliah</h4>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${validWeight ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'}">
+                Total Bobot: ${totalWeight}% ${validWeight ? '✓' : '(Harus 100%)'}
+              </span>
+            </div>
+
+            <div class="space-y-2.5">
+              ${calc.components.map((c, idx) => `
+                <div class="grid grid-cols-12 gap-2 items-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                  <input type="text" value="${c.name}" onchange="updateComp(${idx}, 'name', this.value)" class="col-span-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold" />
+                  <div class="col-span-2 relative">
+                    <input type="number" min="0" max="100" value="${c.weight}" onchange="updateComp(${idx}, 'weight', this.value)" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-bold text-center" />
+                  </div>
+                  <div class="col-span-3">
+                    <input type="number" min="0" max="100" placeholder="Belum" ${c.pending ? 'disabled' : ''} value="${c.pending ? '' : c.score}" onchange="updateComp(${idx}, 'score', this.value)" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-bold text-center disabled:opacity-40" />
+                  </div>
+                  <label class="col-span-2 flex items-center gap-1 text-[10px] font-bold text-slate-500 cursor-pointer">
+                    <input type="checkbox" ${c.pending ? 'checked' : ''} onchange="updateComp(${idx}, 'pending', this.checked)" class="accent-indigo-600" />
+                    Belum
+                  </label>
+                  <button onclick="removeComp(${idx})" class="col-span-1 text-rose-500 hover:text-rose-700 flex justify-center">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+
+            <button onclick="addComp()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Komponen
+            </button>
+          </div>
+
+          <!-- Kanan: Mesin Prediksi & What-If -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-slate-500">Poin Terkumpul Saat Ini</p>
+                  <p class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">${earnedPoints.toFixed(2)}</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-xs font-bold text-slate-500">Sisa Bobot</p>
+                  <p class="text-xl font-extrabold text-slate-900 dark:text-white">${remainingWeight}%</p>
+                </div>
+              </div>
+
+              <!-- Tabel Target Huruf Mutu -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                      <th class="py-2 text-left">Target</th>
+                      <th class="py-2 text-left">Min</th>
+                      <th class="py-2 text-left">Butuh Rata-rata</th>
+                      <th class="py-2 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                    ${targets.map(t => {
+                      if (remainingWeight <= 0) {
+                        const ok = earnedPoints >= t.min;
+                        return `<tr><td class="py-2 font-extrabold">${t.letter}</td><td class="py-2">${t.min}</td><td class="py-2">—</td><td class="py-2 text-right font-bold ${ok ? 'text-emerald-600' : 'text-rose-500'}">${ok ? 'Tercapai' : 'Tidak Tercapai'}</td></tr>`;
+                      }
+                      const req = ((t.min - earnedPoints) / remainingWeight) * 100;
+                      let statusHtml = '';
+                      if (req <= 0) statusHtml = '<span class="text-emerald-600 font-bold">Tercapai ✓</span>';
+                      else if (req <= 100) statusHtml = `<span class="text-indigo-600 dark:text-indigo-400 font-bold">Butuh ${req.toFixed(1)}</span>`;
+                      else statusHtml = '<span class="text-rose-500 font-bold">Tidak Mungkin >100</span>';
+                      return `
+                        <tr>
+                          <td class="py-2 font-extrabold text-slate-900 dark:text-white">${t.letter}</td>
+                          <td class="py-2 text-slate-500">${t.min}</td>
+                          <td class="py-2 font-bold">${req <= 0 ? '0.0' : req.toFixed(1)}</td>
+                          <td class="py-2 text-right">${statusHtml}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Slider Simulasi What-If -->
+              <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 space-y-2">
+                <div class="flex justify-between text-xs font-bold">
+                  <span>Simulasi What-If Sisa Komponen</span>
+                  <span class="text-indigo-600 dark:text-indigo-400">${calc.whatIfScore}</span>
+                </div>
+                <input type="range" min="0" max="100" value="${calc.whatIfScore}" oninput="updateWhatIf(this.value)" class="w-full accent-indigo-600" />
+                <div class="flex items-center justify-between pt-1">
+                  <span class="text-xs text-slate-600 dark:text-slate-300">Proyeksi Nilai Akhir: <strong>${whatIfFinal.toFixed(2)}</strong></span>
+                  <span class="text-lg font-extrabold ${whatIfGrade.cls}">${whatIfGrade.letter} (${whatIfGrade.gp.toFixed(1)})</span>
+                </div>
+              </div>
+
+              <button onclick="saveToIps(${whatIfFinal.toFixed(2)})" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition">
+                Simpan ke Estimasi IPS Semester
+              </button>
+            </div>
+
+            <!-- Kartu Estimasi IPS -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="font-extrabold text-sm text-slate-900 dark:text-white">Estimasi IPS Semester</h4>
+                <span class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">${ips}</span>
+              </div>
+              ${state.savedGrades.length === 0
+                ? `<p class="text-xs text-slate-500">Simpan hasil prediksi beberapa mata kuliah untuk melihat proyeksi IPS.</p>`
+                : `<div class="space-y-2">
+                    ${state.savedGrades.map((g, i) => `
+                      <div class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                        <span class="font-bold truncate pr-2">${g.name} (${g.sks} SKS)</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="font-extrabold text-indigo-600 dark:text-indigo-400">${g.letter}</span>
+                          <button onclick="removeSavedGrade(${i})" class="text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateCalcCourse(id) {
+      const c = getCourseById(id);
+      state.calc.courseId = id;
+      state.calc.sks = c.sks;
+      saveState();
+      renderApp();
+    }
+    function updateCalcSks(val) { state.calc.sks = Math.max(1, parseInt(val) || 2); saveState(); renderApp(); }
+    function updateComp(idx, key, val) {
+      state.calc.components[idx][key] = val;
+      if (key === 'pending' && val === true) state.calc.components[idx].score = '';
+      saveState();
+      renderApp();
+    }
+    function addComp() {
+      state.calc.components.push({ id: 'c' + Date.now(), name: 'Komponen Baru', weight: 0, score: '', pending: true });
+      saveState();
+      renderApp();
+    }
+    function removeComp(idx) {
+      if (state.calc.components.length <= 1) return;
+      state.calc.components.splice(idx, 1);
+      saveState();
+      renderApp();
+    }
+    function updateWhatIf(val) { state.calc.whatIfScore = parseInt(val) || 0; saveState(); renderApp(); }
+    function saveToIps(finalScore) {
+      const c = getCourseById(state.calc.courseId);
+      const g = getLetterGrade(finalScore);
+      const existing = state.savedGrades.findIndex(x => x.courseId === c.id);
+      const entry = { courseId: c.id, name: c.shortName, sks: state.calc.sks, score: finalScore, letter: g.letter, gp: g.gp };
+      if (existing >= 0) state.savedGrades[existing] = entry;
+      else state.savedGrades.push(entry);
+      saveState();
+      showToast(`${c.shortName} (${g.letter}) disimpan ke Estimasi IPS!`, 'success');
+      renderApp();
+    }
+    function removeSavedGrade(idx) { state.savedGrades.splice(idx, 1); saveState(); renderApp(); }
+
+    // =========================================================================
+    // 12. RENDER UTAMA & INISIALISASI
+    // =========================================================================
+    function renderApp() {
+      applyTheme();
+      renderSidebarNav();
+      updateGlobalProgressUI();
+
+      const root = document.getElementById('app-content');
+      const pages = {
+        dashboard: renderDashboard,
+        materials: renderMaterials,
+        quiz: renderQuiz,
+        exam: renderExam,
+        calculator: renderCalculator
+      };
+      root.innerHTML = (pages[state.currentPage] || renderDashboard)();
+
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      setTimeout(renderMath, 30);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+      setTimeout(renderMath, 250);
+    });
+  </script>
+</body>
+</html>
