@@ -177,6 +177,12 @@
 
   <script src="data/silabus.js"></script>
   <script src="data/soal.js"></script>
+  <script>
+    // materi mingguan dimuat per matkul saat dibuka: data/minggu/<kode>.js
+    const MINGGUAN = {};
+    const mingguDiminta = {};
+  </script>
+  <script src="data/materi.js"></script>
   <script src="data/soal-ai.js"></script>
   <script>
     // =========================================================================
@@ -271,7 +277,7 @@
     }
 
     function getCourseCpmk(course) {
-      const custom = state.customCpmk[course.id];
+      const custom = null;
       return {
         cpmk: custom?.cpmk?.length ? custom.cpmk : course.cpmk,
         praUts: custom?.praUts?.length ? custom.praUts : course.syllabus.praUts,
@@ -522,7 +528,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             ${filtered.map(course => {
               const prog = getCourseProgress(course.id);
-              const isCustom = !!state.customCpmk[course.id];
+              const isCustom = false;
               return `
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between hover:shadow-lg hover:border-indigo-300 dark:hover:border-indigo-700 transition">
                   <div>
@@ -611,10 +617,6 @@
                 <p class="text-[11px] font-semibold text-slate-500">Soal Dikuasai</p>
                 <p class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">${prog.done}/${prog.total} (${prog.pct}%)</p>
               </div>
-              <button onclick="openCpmkModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-indigo-600 text-white hover:opacity-90 transition">
-                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                Update CPMK & Silabus
-              </button>
             </div>
           </div>
 
@@ -702,9 +704,39 @@
       `;
     }
 
+    function renderMingguan(id) {
+      if (!MINGGUAN[id] && !mingguDiminta[id]) {
+        mingguDiminta[id] = true;
+        const sc = document.createElement('script');
+        sc.src = `data/minggu/${id}.js`;
+        sc.onload = () => renderApp();
+        document.body.appendChild(sc);
+      }
+      const daftar = MINGGUAN[id] || [];
+      const list = (arr) => `<ul class="list-disc pl-5 space-y-1">${(arr || []).map(x => `<li>${x}</li>`).join('')}</ul>`;
+      const judul = (t) => `<h4 class="font-extrabold text-indigo-600 dark:text-indigo-400 pt-2">${t}</h4>`;
+      return daftar.map(m => `
+        <details class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <summary class="cursor-pointer font-extrabold">Minggu ${m.week}: ${m.topic}</summary>
+          <div class="mt-3 space-y-3 text-sm leading-relaxed overflow-x-auto">
+            ${judul('Tujuan')}${list(m.tujuan)}
+            ${(m.materi || []).map(x => `${judul(x.subjudul)}${x.fenomena ? `<p class="italic">${x.fenomena}</p>` : ''}<p>${x.penjelasan}</p>${x.asalRumus ? `<p><b>Asal rumus:</b> ${x.asalRumus}</p>` : ''}${(x.rumus || []).map(r => `<div class="overflow-x-auto py-1">${r}</div>`).join('')}${x.batasBerlaku ? `<p><b>Batas berlaku:</b> ${x.batasBerlaku}</p>` : ''}`).join('')}
+            ${(m.contoh || []).map((c, i) => `${judul('Contoh ' + (i + 1))}<p>${c.soal}</p><details><summary class="cursor-pointer font-bold">Lihat pembahasan</summary><ol class="mt-2 space-y-2">${c.langkah.map(l => `<li>${l}</li>`).join('')}</ol></details>`).join('')}
+            ${m.cheatSheet ? judul('Cheat Sheet') + list([].concat(m.cheatSheet).map(c => typeof c === 'string' ? c : Object.values(c).join(': '))) : ''}
+            ${judul('Kesalahan Umum')}${list(m.kesalahanUmum)}
+            ${judul('Rangkuman')}${list(m.rangkuman)}
+            ${judul('Sumber')}${list(m.sumber)}
+          </div>
+        </details>`).join('');
+    }
+
     function renderChaptersTab(course) {
       return `
         <div class="space-y-4">
+          ${renderMingguan(course.id)}
+          ${((typeof MATERI_FILE !== 'undefined' && MATERI_FILE[course.id]) || []).map(m => `
+            <a href="${m.file}" target="_blank" rel="noopener" class="block bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-800 rounded-2xl p-4 text-sm font-bold text-indigo-600 dark:text-indigo-400">📄 ${m.judul}</a>
+          `).join('')}
           ${course.chapters.map((ch, idx) => `
             <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3">
               <div class="flex items-center gap-2.5">
